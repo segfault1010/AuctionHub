@@ -54,13 +54,21 @@ export async function watchRoom(
   signal: AbortSignal,
   receive: (room: Room) => void,
 ) {
-  const response = await fetch('/api/rooms/' + credentials.code + '/events', {
-    headers: { Authorization: 'Bearer ' + credentials.token }, signal,
-  });
-  if (!response.ok || !response.body) throw new Error('Lost the live connection.');
-  if (response.headers.get('content-type')?.includes('application/json')) {
-    receive(await response.json() as Room);
-    return 'poll';
+  const initialResponse = new AbortController();
+  const networkSignal = AbortSignal.any([signal, initialResponse.signal]);
+  const timer = window.setTimeout(() => initialResponse.abort(), 15_000);
+  let response: Response;
+  try {
+    response = await fetch('/api/rooms/' + credentials.code + '/events', {
+      headers: { Authorization: 'Bearer ' + credentials.token }, signal: networkSignal,
+    });
+    if (!response.ok || !response.body) throw new Error('Lost the live connection.');
+    if (response.headers.get('content-type')?.includes('application/json')) {
+      receive(await response.json() as Room);
+      return 'poll';
+    }
+  } finally {
+    window.clearTimeout(timer);
   }
   let buffer = '';
   for await (const chunk of response.body.pipeThrough(new TextDecoderStream()) as unknown as AsyncIterable<string>) {

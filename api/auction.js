@@ -1,5 +1,6 @@
 import { BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import { randomBytes } from 'node:crypto';
+import { gzipSync, gunzipSync } from 'node:zlib';
 import { catalogAsOf, catalogSources, catalogVersion, players, teams } from '../data/catalog.mjs';
 import { applyCommand, createRoom, defaultSettings, tick } from '../server/auction.mjs';
 import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, simulationCommand } from '../server/room-service.mjs';
@@ -11,34 +12,37 @@ const presenceMs = 19_000;
 const heartbeatMs = 9_000;
 const catalog = { players, teams };
 
-async function readRoom(code) {
+async function readRoom(code, abortSignal, compareAndSwap = false) {
   const pathname = pathFor(code);
   let metadata;
   try {
-    metadata = await head(pathname);
+    if (compareAndSwap) metadata = await head(pathname, { abortSignal });
   } catch (error) {
     if (error.name === 'BlobNotFoundError') throw new RequestError(404, 'Room code not found.');
     throw error;
   }
-  const blob = await get(pathname, { access, useCache: false });
+  const blob = await get(pathname, { access, useCache: false, abortSignal });
   if (!blob || blob.statusCode !== 200) throw new RequestError(404, 'Room code not found.');
-  return { record: await new Response(blob.stream).json(), etag: metadata.etag };
+  const body = Buffer.from(await new Response(blob.stream).arrayBuffer());
+  const jsonBytes = blob.blob.contentType === 'application/gzip' ? gunzipSync(body) : body;
+  return { record: JSON.parse(jsonBytes.toString('utf8')), etag: metadata?.etag };
 }
 
-async function writeRoom(record, etag) {
-  await put(pathFor(record.room.code), JSON.stringify(record), {
-    access, contentType: 'application/json', addRandomSuffix: false,
+async function writeRoom(record, abortSignal, etag) {
+  abortSignal.throwIfAborted();
+  await put(pathFor(record.room.code), gzipSync(JSON.stringify(record)), {
+    access, contentType: 'application/gzip', addRandomSuffix: false, abortSignal,
     ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}),
   });
 }
 
-async function changeRoom(code, change) {
+async function changeRoom(code, abortSignal, change) {
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const { record, etag } = await readRoom(code);
+    const { record, etag } = await readRoom(code, abortSignal, true);
     const outcome = change(record);
     if (!outcome.changed) return outcome.value;
     try {
-      await writeRoom(record, etag);
+      await writeRoom(record, abortSignal, etag);
       return outcome.value;
     } catch (error) {
       if (!(error instanceof BlobPreconditionFailedError)) throw error;
@@ -83,7 +87,7 @@ async function requestBody(request) {
   return request.body;
 }
 
-async function handle(request, response) {
+async function handle(request, response, abortSignal) {
   const method = request.method;
   const url = new URL(request.url, 'http://localhost');
   const route = url.searchParams.get('route') ?? url.pathname.replace(/^\/api\//, '');
@@ -101,10 +105,11 @@ async function handle(request, response) {
       } catch (error) { throw new RequestError(400, error.message); }
       const record = { room, members: [value], sequence: 1, dataVersion: catalogVersion, dataAsOf: catalogAsOf, lineups: {}, receipts: {}, presence: { [value.id]: now } };
       try {
-        await writeRoom(record);
+        await writeRoom(record, abortSignal);
         return json(response, 201, { token, code, room: snapshot(record, value.id, now) });
       } catch (error) {
-        const existing = await get(pathFor(code), { access, useCache: false });
+        abortSignal.throwIfAborted();
+        const existing = await get(pathFor(code), { access, useCache: false, abortSignal });
         if (!existing) throw error;
         await existing.stream?.cancel();
       }
@@ -118,7 +123,7 @@ async function handle(request, response) {
 
   if (action === 'join' && method === 'POST') {
     const { token, value } = newMember((await requestBody(request)).name);
-    const result = await changeRoom(code, (record) => {
+    const result = await changeRoom(code, abortSignal, (record) => {
       if (record.members.length >= 40) throw new RequestError(409, 'This room has reached its guest limit.');
       record.members.push(value);
       record.presence[value.id] = Date.now();
@@ -129,7 +134,7 @@ async function handle(request, response) {
   }
 
   if (method === 'GET' && ['players', 'lineup'].includes(action)) {
-    const { record } = await readRoom(code);
+    const { record } = await readRoom(code, abortSignal);
     const actorId = authenticate(request, record);
     const frozenPlayers = Object.values(record.room.players);
     if (action === 'players') return json(response, 200, frozenPlayers);
@@ -139,7 +144,7 @@ async function handle(request, response) {
   }
 
   if (method === 'GET' && (!action || action === 'events')) {
-    const state = await changeRoom(code, (record) => {
+    const refresh = (record) => {
       const actorId = authenticate(request, record);
       const now = Date.now();
       const shouldHeartbeat = now - (record.presence[actorId] ?? 0) >= heartbeatMs;
@@ -147,7 +152,11 @@ async function handle(request, response) {
       if (shouldHeartbeat) record.presence[actorId] = now;
       if (advanced) record.sequence += 1;
       return { changed: advanced || shouldHeartbeat, value: snapshot(record, actorId, now) };
-    });
+    };
+    // Read-only polls need one Blob fetch. Re-read under ETag protection before writing.
+    const { record } = await readRoom(code, abortSignal);
+    const preview = refresh(record);
+    const state = preview.changed ? await changeRoom(code, abortSignal, refresh) : preview.value;
     return json(response, 200, state);
   }
 
@@ -155,7 +164,7 @@ async function handle(request, response) {
   const command = await requestBody(request);
   if (typeof command.id !== 'string' || !/^[a-zA-Z0-9-]{12,80}$/.test(command.id)) throw new RequestError(400, 'A unique command ID is required.');
   const simulationSeed = command.type === 'simulate' ? randomBytes(4).readUInt32LE(0) : undefined;
-  const outcome = await changeRoom(code, (record) => {
+  const outcome = await changeRoom(code, abortSignal, (record) => {
     const actorId = authenticate(request, record);
     const now = Date.now();
     const advanced = advance(record, now);
@@ -193,9 +202,11 @@ async function handle(request, response) {
 
 export default async function handler(request, response) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
+  const abortSignal = AbortSignal.timeout(12_000);
   try {
-    await handle(request, response);
+    await handle(request, response, abortSignal);
   } catch (error) {
+    if (abortSignal.aborted) return json(response, 503, { error: 'The room store took too long to respond. Reconnecting…' });
     if (!error.status) console.error(error);
     json(response, error.status ?? 500, { error: error.status ? error.message : 'The hosted room service is temporarily unavailable.' });
   }
