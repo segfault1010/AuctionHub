@@ -5,11 +5,11 @@ import { catalogAsOf, catalogSources, catalogVersion, players, teams } from '../
 import { applyCommand, createRoom, defaultSettings, tick } from '../server/auction.mjs';
 import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, withRoomDeadline } from '../server/room-service.mjs';
 import { simulate, suggestLineup } from '../server/simulation.mjs';
+import { mergePresence, readPresence, updatePresence } from '../server/hosted-presence.mjs';
 
 const access = 'private';
 const pathFor = (code) => `auctionhub/rooms/${code}.json`;
 const presenceMs = 19_000;
-const heartbeatMs = 9_000;
 const catalog = { players, teams };
 
 async function readRoom(code, abortSignal, compareAndSwap = false) {
@@ -60,7 +60,7 @@ async function writeRoom(record, abortSignal, etag) {
 async function changeRoom(code, abortSignal, change) {
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const { record, etag } = await readRoom(code, abortSignal, true);
-    const outcome = change(record);
+    const outcome = await change(record);
     if (!outcome.changed) return outcome.value;
     try {
       await writeRoom(record, abortSignal, etag);
@@ -80,10 +80,10 @@ function snapshot(record, actorId, now) {
   return roomView(record, actorId, connected(record, now));
 }
 
-function advance(record, now) {
+function advance(record, now, presenceVerified) {
   const { room, presence, standbyHostId } = record;
   if (room.phase !== 'live' && room.phase !== 'nominations') return false;
-  if (!connected(record, now).has(room.hostId)) {
+  if (presenceVerified && !connected(record, now).has(room.hostId)) {
     let changed = false;
     if (!room.paused) {
       const lastSeen = presence[room.hostId] ?? now;
@@ -165,23 +165,23 @@ async function handle(request, response, abortSignal) {
   }
 
   if (method === 'GET' && (!action || action === 'events')) {
-    const refresh = (record) => {
-      const actorId = authenticate(request, record);
-      const now = Date.now();
-      const shouldHeartbeat = now - (record.presence[actorId] ?? 0) >= heartbeatMs;
-      const advanced = advance(record, now);
-      if (shouldHeartbeat) record.presence[actorId] = now;
-      if (advanced) record.sequence += 1;
-      return { changed: advanced || shouldHeartbeat, value: snapshot(record, actorId, now) };
-    };
     const { record } = await readPollRoom(code, abortSignal);
     const actorId = authenticate(request, record);
-    const now = Date.now();
-    const committed = snapshot(record, actorId, now);
-    const preview = refresh(record);
-    if (!preview.changed) return json(response, 200, committed);
+    const observed = await readPresence(code, abortSignal);
+    mergePresence(record, observed);
+    await updatePresence(record, actorId, abortSignal);
+    const refresh = current => {
+      authenticate(request, current);
+      mergePresence(current, observed);
+      const now = Date.now();
+      const changed = advance(current, now, observed.verified);
+      if (changed) current.sequence += 1;
+      return { changed, value: snapshot(current, actorId, now) };
+    };
+    const committed = snapshot(record, actorId, Date.now());
+    if (!refresh(record).changed) return json(response, 200, committed);
 
-    // Presence and timer maintenance may retry on a later poll. Publish only committed state.
+    // Only a clock transition writes the shared auction record from a poll.
     const signal = AbortSignal.any([abortSignal, AbortSignal.timeout(2_500)]);
     try {
       const state = await settleBeforeAbort(signal, () => changeRoom(code, signal, refresh));
@@ -197,10 +197,15 @@ async function handle(request, response, abortSignal) {
   const command = await requestBody(request);
   if (typeof command.id !== 'string' || !/^[a-zA-Z0-9-]{12,80}$/.test(command.id)) throw new RequestError(400, 'A unique command ID is required.');
   const simulationSeed = command.type === 'simulate' ? randomBytes(4).readUInt32LE(0) : undefined;
-  const outcome = await changeRoom(code, abortSignal, (record) => {
+  let observed;
+  const outcome = await changeRoom(code, abortSignal, async (record) => {
     const actorId = authenticate(request, record);
+    if (record.room.phase === 'live' || record.room.phase === 'nominations') {
+      observed ??= await readPresence(code, abortSignal);
+      mergePresence(record, observed);
+    }
     const now = Date.now();
-    const advanced = advance(record, now);
+    const advanced = advance(record, now, observed?.verified);
     if (advanced) record.sequence += 1;
     const key = actorId + ':' + command.id;
     if (Object.hasOwn(record.receipts, key)) return { changed: advanced, value: { room: snapshot(record, actorId, now) } };
@@ -235,5 +240,5 @@ async function handle(request, response, abortSignal) {
 
 export default async function handler(request, response) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
-  await withRoomDeadline(response, (abortSignal) => handle(request, response, abortSignal));
+  await withRoomDeadline(response, (abortSignal) => handle(request, response, abortSignal), request.method === 'GET' ? 15_000 : 24_000);
 }
