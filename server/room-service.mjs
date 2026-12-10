@@ -17,6 +17,23 @@ export function json(response, status, value) {
   response.end(JSON.stringify(value));
 }
 
+export async function settleBeforeAbort(signal, work) {
+  signal.throwIfAborted();
+  let rejectOnAbort;
+  const timeout = new Promise((_, reject) => {
+    rejectOnAbort = () => reject(signal.reason);
+    signal.addEventListener('abort', rejectOnAbort, { once: true });
+  });
+  try {
+    return await Promise.race([timeout, Promise.resolve().then(() => {
+      signal.throwIfAborted();
+      return work();
+    })]);
+  } finally {
+    signal.removeEventListener('abort', rejectOnAbort);
+  }
+}
+
 export async function withRoomDeadline(response, work, milliseconds = 12_000) {
   const controller = new AbortController();
   let timer;

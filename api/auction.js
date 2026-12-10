@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { catalogAsOf, catalogSources, catalogVersion, players, teams } from '../data/catalog.mjs';
 import { applyCommand, createRoom, defaultSettings, tick } from '../server/auction.mjs';
-import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, simulationCommand, withRoomDeadline } from '../server/room-service.mjs';
+import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, withRoomDeadline } from '../server/room-service.mjs';
 import { simulate, suggestLineup } from '../server/simulation.mjs';
 
 const access = 'private';
@@ -26,6 +26,27 @@ async function readRoom(code, abortSignal, compareAndSwap = false) {
   const body = Buffer.from(await new Response(blob.stream).arrayBuffer());
   const jsonBytes = blob.blob.contentType === 'application/gzip' ? gunzipSync(body) : body;
   return { record: JSON.parse(jsonBytes.toString('utf8')), etag: metadata?.etag };
+}
+
+function transientBlobFailure(error) {
+  return /^(.*Failed to fetch blob: (429|5[0-9]{2})|fetch failed)/i.test(error.message ?? '');
+}
+
+async function readPollRoom(code, parentSignal) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(attempt === 0 ? 2_500 : 4_000)]);
+    try {
+      return await settleBeforeAbort(signal, () => readRoom(code, signal));
+    } catch (error) {
+      if (parentSignal.aborted || error instanceof RequestError) throw error;
+      if (!signal.aborted && !transientBlobFailure(error)) throw error;
+      if (attempt === 1) {
+        console.warn('Room poll exhausted two Blob read attempts');
+        throw new RequestError(503, 'Room storage is briefly unavailable. Reconnecting…');
+      }
+      console.info('Room poll retrying a slow or unavailable Blob read');
+    }
+  }
 }
 
 async function writeRoom(record, abortSignal, etag) {
@@ -153,11 +174,23 @@ async function handle(request, response, abortSignal) {
       if (advanced) record.sequence += 1;
       return { changed: advanced || shouldHeartbeat, value: snapshot(record, actorId, now) };
     };
-    // Read-only polls need one Blob fetch. Re-read under ETag protection before writing.
-    const { record } = await readRoom(code, abortSignal);
+    const { record } = await readPollRoom(code, abortSignal);
+    const actorId = authenticate(request, record);
+    const now = Date.now();
+    const committed = snapshot(record, actorId, now);
     const preview = refresh(record);
-    const state = preview.changed ? await changeRoom(code, abortSignal, refresh) : preview.value;
-    return json(response, 200, state);
+    if (!preview.changed) return json(response, 200, committed);
+
+    // Presence and timer maintenance may retry on a later poll. Publish only committed state.
+    const signal = AbortSignal.any([abortSignal, AbortSignal.timeout(2_500)]);
+    try {
+      const state = await settleBeforeAbort(signal, () => changeRoom(code, signal, refresh));
+      return json(response, 200, state);
+    } catch (error) {
+      if (abortSignal.aborted || (!signal.aborted && error.status !== 409 && !transientBlobFailure(error))) throw error;
+      console.info('Room poll returned the committed snapshot while a refresh was pending');
+      return json(response, 200, committed);
+    }
   }
 
   if (action !== 'commands' || method !== 'POST') throw new RequestError(404, 'Endpoint not found.');

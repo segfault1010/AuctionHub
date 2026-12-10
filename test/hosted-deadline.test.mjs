@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { json, withRoomDeadline } from '../server/room-service.mjs';
+import { json, settleBeforeAbort, withRoomDeadline } from '../server/room-service.mjs';
 
 function testResponse() {
   return {
@@ -36,4 +36,12 @@ test('a completed room response is sent once and clears its deadline', async () 
   await withRoomDeadline(response, () => json(response, 200, { phase: 'live' }), 100);
   assert.deepEqual(response.writes, [200]);
   assert.deepEqual(response.body, { phase: 'live' });
+});
+
+test('a polling operation yields to its budget even when Blob ignores cancellation', async () => {
+  const controller = new AbortController();
+  const hung = settleBeforeAbort(controller.signal, () => new Promise(() => {}));
+  const reason = new Error('Blob request exceeded the polling budget');
+  controller.abort(reason);
+  await assert.rejects(hung, error => error === reason);
 });
