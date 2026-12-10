@@ -240,5 +240,14 @@ async function handle(request, response, abortSignal) {
 
 export default async function handler(request, response) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
-  await withRoomDeadline(response, (abortSignal) => handle(request, response, abortSignal), request.method === 'GET' ? 15_000 : 24_000);
+  await withRoomDeadline(response, async (abortSignal) => {
+    try {
+      await handle(request, response, abortSignal);
+    } catch (error) {
+      if (error.name !== 'BlobStoreSuspendedError' && !/Vercel Blob: Failed to fetch blob: 403\b/.test(error.message ?? '')) throw error;
+      if (response.writableEnded || response.destroyed) return;
+      response.setHeader('Retry-After', '30');
+      json(response, 503, { error: 'Live room storage is unavailable. The room can reconnect when storage access returns.' });
+    }
+  }, request.method === 'GET' ? 15_000 : 24_000);
 }

@@ -5,7 +5,7 @@ import {
   Gavel, Globe2, Layers3, ListFilter, LockKeyhole, Medal, Radio, Search, Settings2, Shield, Star,
   Trophy, UserRound, Users, X,
 } from 'lucide-react';
-import { api, commandId, money, watchRoom, type Catalog, type Command, type Format, type Franchise,
+import { api, RoomConnectionError, commandId, money, watchRoom, type Catalog, type Command, type Format, type Franchise,
   type Lineup, type Lot, type Player, type Room, type RoomSession, type Send, type Settings,
   type Squad, type StatLine } from './room';
 import './style.css';
@@ -434,6 +434,7 @@ function App() {
   const [room, setRoom] = useState<Room>();
   const [roster, setRoster] = useState<Player[]>([]);
   const [connected, setConnected] = useState(false);
+  const [connectionError, setConnectionError] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const playerIndex = useMemo(() => Object.fromEntries(roster.map((player) => [player.id, player])), [roster]);
@@ -453,13 +454,23 @@ function App() {
     if (!credentials) return;
     const controller = new AbortController();
     let retry: number | undefined;
+    let delay = 1000;
     const rootPath = 'rooms/' + credentials.code;
-    Promise.all([api<Room>(rootPath, undefined, credentials.token), api<Player[]>(rootPath + '/players', undefined, credentials.token)])
-      .then(([state, catalogPlayers]) => {
-        if (controller.signal.aborted) return;
-        receive(state);
-        setRoster(catalogPlayers);
-      }).catch((problem: Error) => { if (!controller.signal.aborted) setError(problem.message); });
+    let rosterLoaded = false;
+    let rosterLoading = false;
+    function loadRoster() {
+      if (rosterLoaded || rosterLoading) return;
+      rosterLoading = true;
+      void api<Player[]>(rootPath + '/players', undefined, credentials!.token)
+        .then((catalogPlayers) => {
+          if (controller.signal.aborted) return;
+          rosterLoaded = true;
+          setRoster(catalogPlayers);
+        })
+        .catch(() => { /* The next room snapshot retries the player list. */ })
+        .finally(() => { rosterLoading = false; });
+    }
+    loadRoster();
 
     async function listen() {
       try {
@@ -467,15 +478,25 @@ function App() {
           if (controller.signal.aborted) return;
           receive(state);
           setConnected(true);
+          setConnectionError('');
+          loadRoster();
+          delay = 1000;
         });
         if (delivery === 'poll') {
           if (!controller.signal.aborted) retry = window.setTimeout(() => void listen(), 950);
           return;
         }
-      } catch { /* A new stream starts with the latest committed snapshot. */ }
+      } catch (problem) {
+        if (controller.signal.aborted) return;
+        if (problem instanceof RoomConnectionError) {
+          delay = Math.max(delay, problem.retryAfterMs);
+          setConnectionError(problem.message);
+        }
+      }
       if (controller.signal.aborted) return;
       setConnected(false);
-      retry = window.setTimeout(() => void listen(), 1000);
+      retry = window.setTimeout(() => void listen(), delay + Math.random() * 300);
+      delay = Math.min(30_000, delay * 2);
     }
     void listen();
     return () => { controller.abort(); window.clearTimeout(retry); };
@@ -508,6 +529,7 @@ function App() {
     history.replaceState(null, '', url);
     setCredentials(undefined);
     setConnected(false);
+    setConnectionError('');
     setRoom(undefined);
     setRoster([]);
     setError('');
@@ -523,8 +545,8 @@ function App() {
   }
 
   if (credentials && room) return <AuctionRoom key={room.code} room={room} players={playerIndex} token={credentials.token}
-    connection={connected} leave={leave} send={send} error={error} busy={busy || !connected} />;
-  if (credentials) return <main className="layout loading"><Brand leave={leave} /><p role="status">{error || 'Connecting to the auction room…'}</p><button className="secondary" onClick={leave}>Room setup</button></main>;
+    connection={connected} leave={leave} send={send} error={error || connectionError} busy={busy || !connected} />;
+  if (credentials) return <main className="layout loading"><Brand leave={leave} /><p role="status">{error || connectionError || 'Connecting to the auction room…'}</p><button className="secondary" onClick={leave}>Room setup</button></main>;
   return <Home catalog={catalog} invite={new URL(location.href).searchParams.get('room')?.toUpperCase() ?? ''} enter={enter} error={error} busy={busy} />;
 }
 

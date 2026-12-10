@@ -49,6 +49,10 @@ export async function api<T>(path: string, body?: unknown, token?: string): Prom
   return data as T;
 }
 
+export class RoomConnectionError extends Error {
+  constructor(message: string, public retryAfterMs: number) { super(message); }
+}
+
 export async function watchRoom(
   credentials: { code: string; token: string },
   signal: AbortSignal,
@@ -62,7 +66,12 @@ export async function watchRoom(
     response = await fetch('/api/rooms/' + credentials.code + '/events', {
       headers: { Authorization: 'Bearer ' + credentials.token }, signal: networkSignal,
     });
-    if (!response.ok || !response.body) throw new Error('Lost the live connection.');
+    if (!response.ok) {
+      const data = await response.json().catch(() => null);
+      const seconds = Number(response.headers.get('retry-after'));
+      throw new RoomConnectionError(data?.error ?? 'Lost the live connection.', Number.isFinite(seconds) ? seconds * 1000 : 0);
+    }
+    if (!response.body) throw new Error('Lost the live connection.');
     if (response.headers.get('content-type')?.includes('application/json')) {
       receive(await response.json() as Room);
       return 'poll';
