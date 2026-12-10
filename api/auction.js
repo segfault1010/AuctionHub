@@ -112,6 +112,7 @@ async function handle(request, response, abortSignal) {
   const method = request.method;
   const url = new URL(request.url, 'http://localhost');
   const route = url.searchParams.get('route') ?? url.pathname.replace(/^\/api\//, '');
+  if (route === 'player-catalog' && method === 'GET') return json(response, 200, { players, catalogAsOf });
   if (route === 'catalog' && method === 'GET') return json(response, 200, { teams, catalogAsOf, catalogSources, catalogVersion, defaultSettings });
 
   if (route === 'rooms' && method === 'POST') {

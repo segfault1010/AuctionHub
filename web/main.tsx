@@ -2,12 +2,13 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Activity, Monitor, ArrowDownRight, ArrowRight, BarChart3, Check, ChevronLeft, CircleHelp, Clock3, Copy,
-  Gavel, Globe2, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
-  Trophy, UserRound, Users, X,
+  Gavel, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
+  Trophy, Users, X,
 } from 'lucide-react';
 import { api, RoomConnectionError, commandId, money, watchRoom, type Catalog, type Command, type Format, type Franchise,
   type Lineup, type Lot, type Player, type Room, type RoomSession, type Send, type Settings,
-  type Squad, type StatLine } from './room';
+  type Squad } from './room';
+import { PlayerCard, PlayerDirectory, playerDirectoryUrl } from './players';
 import './style.css';
 
 type PlayerIndex = Record<string, Player>;
@@ -54,7 +55,7 @@ function Home({ catalog, invite, enter, error, busy }: {
   const [timing, setTiming] = useState(sampleSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   return <>
-    <header className="top"><div className="nav layout"><Brand /><span className="nav-season">CRICKET AUCTIONS / 2027</span></div></header>
+    <header className="top"><div className="nav layout"><Brand /><a className="nav-directory" href={playerDirectoryUrl()}>Player directory</a></div></header>
     <main className="layout home">
       <section className="home-grid">
         <div className="intro">
@@ -156,34 +157,6 @@ function Clock({ room }: { room: Room }) {
   return <span className={'lot-clock' + (ms !== null && ms <= 3000 ? ' urgent' : '')}><Clock3 size={17} />
     {room.paused ? 'Paused' : ms === null ? 'Manual' : String(Math.max(0, Math.ceil(ms / 1000))).padStart(2, '0') + 's'}</span>;
 }
-function StatCard({ player }: { player: Player }) {
-  const [photoState, setPhotoState] = useState<'pending' | 'loaded' | 'failed'>('pending');
-  const stats = player.stats;
-  const stat = stats && ('ipl' in stats || 'domestic' in stats
-    ? ((player.iplMatches ?? 0) > 0 ? stats.ipl : stats.domestic) : stats as StatLine);
-  const title = stat?.competition ?? stat?.format ?? ((player.iplMatches ?? 0) > 0 ? 'IPL career' : 'Domestic career');
-  const figures: [string, number | undefined][] = [
-    ['Matches', stat?.matches ?? player.iplMatches], ['Runs', stat?.runs],
-    ['Wickets', stat?.wickets], ['Strike rate', stat?.strikeRate], ['Economy', stat?.economy],
-  ];
-  return <><div className="player-main">
-    <figure>{photoState !== 'loaded' && <UserRound size={66} strokeWidth={1} aria-hidden="true" />}
-      {player.photo && photoState !== 'failed' && <img src={player.photo} alt={player.name} hidden={photoState !== 'loaded'}
-        onLoad={() => setPhotoState('loaded')} onError={() => setPhotoState('failed')} />}
-      {photoState === 'loaded' && player.photoCredit && <figcaption>
-        <a href={player.photoCredit.url ?? player.photoCredit.source} target="_blank" rel="noreferrer">{player.photoCredit.artist ?? 'Photo credit'}</a>
-        {' · '}<a href={player.photoCredit.licenseUrl} target="_blank" rel="noreferrer">{player.photoCredit.license}</a>
-      </figcaption>}
-    </figure>
-    <div><span className="player-role">{player.role}</span><h2>{player.name}</h2><div className="metadata"><span><Globe2 size={14} />{player.country}</span>
-      <span>{player.capped ? 'Capped' : 'Uncapped'}</span>{player.formerTeam && <span>Prev. {player.formerTeam.toUpperCase()}</span>}</div></div>
-  </div><div className="stat-block"><div className="stats-title">{stat?.format ?? title}{stat?.source && <> · <a href={stat.source} target="_blank" rel="noreferrer">Source</a></>}</div>
-    {stat?.competition && stat.competition !== stat.format && <small className="stat-coverage">{stat.competition}{stat.to ? ' · Through ' + stat.to : ''}</small>}
-    {stat ? <div className="stats-grid">{figures.filter(([, value]) => value != null).map(([label, value]) => <div key={label}><b>{value}</b><small>{label}</small></div>)}</div>
-      : <p className="muted">{(player.iplMatches ?? 0) > 0 ? player.iplMatches + ' IPL appearances · Detailed records unavailable' : 'Domestic records unavailable'}</p>}
-  </div></>;
-}
-
 function Stage({ room, player, squad, send, busy, starred, star }: {
   room: Room; player: Player; squad?: Squad; send: Send; busy: boolean; starred: boolean; star: () => void;
 }) {
@@ -196,7 +169,7 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
   const locked = busy || room.paused;
   return <section className="panel stage">
     <div className="stage-top"><span><b>Lot {lot.id}</b><i />{lot.set}</span><button className={'icon-button' + (starred ? ' starred' : '')} aria-label={starred ? 'Remove from watchlist' : 'Add to watchlist'} onClick={star}><Star size={19} /></button><Clock room={room} /></div>
-    <StatCard key={player.id} player={player} />
+    <PlayerCard key={player.id} player={player}>
     <div className="bid-box"><div><small>{lot.price ? labels[lot.stage] : 'Reserve price'}</small><strong>{money(lot.price || player.reserve)}</strong>
       {team && <span className="lead-label"><Badge team={team} />{lot.stage === 'sold' ? 'Bought by ' : 'Leading · '}{team.name}</span>}</div>
       <div className="bid-actions">
@@ -221,6 +194,7 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
         {lot.stage === 'rtmRaise' && !isLead && <small className="muted">Waiting for the leader’s final offer</small>}
       </div>
     </div>
+    </PlayerCard>
     {!!lot.bids.length && <div className="bid-history"><strong>Bid activity</strong><div aria-live="polite">
       {[...lot.bids].reverse().slice(0, 5).map((bid, index) => <span key={lot.bids.length - index}><b>{bid.teamId.toUpperCase()}</b> {money(bid.amount)}{bid.kind !== 'bid' && <small> · {bid.kind.replace(/^rtm/, 'RTM ').replace('sealedPremium', 'sealed premium')}</small>}</span>)}
     </div></div>}
@@ -356,7 +330,7 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
   }
   return <>
     <header className="top"><div className="nav layout"><Brand leave={leave} />
-      <div className="header-actions"><button className="icon-button" aria-label="Auction rules" onClick={() => setHelp(true)}><CircleHelp size={21} /></button>
+      <div className="header-actions"><a className="nav-directory" href={playerDirectoryUrl(room.code)}>Players</a><button className="icon-button" aria-label="Auction rules" onClick={() => setHelp(true)}><CircleHelp size={21} /></button>
         <button className="secondary" onClick={() => {
           const href = new URL(location.href);
           href.search = 'room=' + room.code;
@@ -545,4 +519,4 @@ function App() {
   return <Home catalog={catalog} invite={new URL(location.href).searchParams.get('room')?.toUpperCase() ?? ''} enter={enter} error={error} busy={busy} />;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).has('players') ? <PlayerDirectory /> : <App />);

@@ -88,20 +88,24 @@ def statistics(archives, by_identifier, cutoff):
                     match = json.load(source)
                 info = match["info"]
                 match_date = date.fromisoformat(info["dates"][0])
-                if info["match_type"] != "T20" or info["gender"] != "male" or match_date > cutoff:
+                match_type = info["match_type"]
+                if match_type not in {"T20", "ODM", "MDM"} or info["gender"] != "male" or match_date > cutoff:
                     continue
                 seen.add(filename)
                 registry = info.get("registry", {}).get("people", {})
-                competition = info.get("event", {}).get("name", "T20 international")
+                competition = info.get("event", {}).get("name", "International T20")
                 for name, identifier in registry.items():
                     aliases[normalize(name)].add(identifier)
-                format_key = "ipl" if competition == "Indian Premier League" else "domestic"
                 international = info.get("team_type") == "international"
-                scopes = [] if international else [format_key]
-                if match_date >= last_year:
-                    scopes.append("recent")
-                if not scopes:
+                if match_type == "T20":
+                    format_key = "ipl" if competition == "Indian Premier League" else ("t20i" if international else "domestic")
+                    scopes = [format_key]
+                    if match_date >= last_year:
+                        scopes.append("recent")
+                elif international:
                     continue
+                else:
+                    scopes = ["list-a" if match_type == "ODM" else "first-class"]
 
                 active = {}
                 for names in info.get("players", {}).values():
@@ -116,7 +120,7 @@ def statistics(archives, by_identifier, cutoff):
                 for innings in match["innings"]:
                     if innings.get("super_over"):
                         continue
-                    for over in innings["overs"]:
+                    for over in innings.get("overs", []):
                         phase = "powerplay" if over["over"] < 6 else "middle" if over["over"] < 15 else "death"
                         for ball in over["deliveries"]:
                             extras = ball.get("extras", {})
@@ -139,7 +143,7 @@ def statistics(archives, by_identifier, cutoff):
     return output, aliases, len(seen)
 
 
-def summarize(aggregate, format_label):
+def summarize(aggregate, format_label, include_phases=True):
     counts = {key: aggregate[key] for key in COUNTS}
     competitions = sorted(aggregate["competitions"])
     dates = aggregate["dates"]
@@ -152,7 +156,7 @@ def summarize(aggregate, format_label):
         **counts,
         "strikeRate": round(counts["runs"] * 100 / counts["balls"], 2) if counts["balls"] else None,
         "economy": round(counts["runsConceded"] * 6 / counts["bowlingBalls"], 2) if counts["bowlingBalls"] else None,
-        "phases": aggregate["phases"],
+        **({"phases": aggregate["phases"]} if include_phases else {}),
         "source": SOURCE,
     }
 
@@ -203,6 +207,11 @@ def main():
             stats["stats"] = summarize(data["ipl"], "IPL")
         elif data["domestic"]["dates"] and not raw_catalog[player_id]["iplMatches"]:
             stats["stats"] = summarize(data["domestic"], "Domestic T20")
+        formats = (("domestic", "Domestic T20"), ("list-a", "List A"), ("first-class", "First-class"), ("t20i", "T20I"))
+        additional = [summarize(data[key], label, include_phases=False) for key, label in formats
+                      if data[key]["dates"] and (key != "domestic" or stats.get("stats", {}).get("format") != label)]
+        if additional:
+            stats["additionalStats"] = additional
         if data["recent"]["dates"]:
             stats["form"] = summarize(data["recent"], "Recent T20")
         if stats:

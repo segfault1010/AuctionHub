@@ -1,10 +1,13 @@
 export type Format = 'mega' | 'mini';
 export type Settings = { timed: boolean; openSeconds: number; bidSeconds: number; rtmSeconds: number; nextSeconds: number };
-export type StatLine = { format?: string; competition?: string; to?: string; matches?: number; runs?: number; wickets?: number; strikeRate?: number; economy?: number; source?: string };
+export type StatLine = { format?: string; competition?: string; from?: string; to?: string; matches?: number; runs?: number; dismissals?: number; wickets?: number; strikeRate?: number | null; economy?: number | null; source?: string };
 export type Player = {
   id: string; name: string; country: string; overseas: boolean; role: string; capped: boolean;
   reserve: number; set: string; formerTeam?: string; photo?: string;
   photoCredit?: { artist?: string; licenseUrl?: string; license?: string; url?: string; source?: string };
+  battingHand?: string; bowlingStyle?: string; association?: string; contract?: number;
+  publishedIpl?: { career: number; previousSeason: number };
+  form?: StatLine; additionalStats?: StatLine[];
   iplMatches?: number; stats?: StatLine | { ipl?: StatLine; domestic?: StatLine }; withdrawn?: boolean;
 };
 export type Franchise = { id: string; name: string; color: string; purse: number; roster: string[] };

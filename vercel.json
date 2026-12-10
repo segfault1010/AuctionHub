@@ -11,6 +11,7 @@
     }
   },
   "rewrites": [
+    { "source": "/api/catalog/players", "destination": "/api/auction?route=player-catalog" },
     { "source": "/api/catalog", "destination": "/api/auction?route=catalog" },
     { "source": "/api/rooms", "destination": "/api/auction?route=rooms" },
     { "source": "/api/rooms/:path*", "destination": "/api/auction?route=rooms/:path*" }

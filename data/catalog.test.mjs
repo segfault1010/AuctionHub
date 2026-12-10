@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { catalogAsOf, players, teams } from './catalog.mjs';
@@ -50,5 +51,23 @@ test('IPL career, domestic debutant and current form records carry source covera
       assert.ok(record.source.startsWith('https://cricsheet.org/'));
     }
     if (player.photo) assert.ok(player.photoCredit.artist && player.photoCredit.licenseUrl && player.photoCredit.source);
+  }
+});
+
+test('the player directory covers every catalog identity and publishes real formats and photo credits', () => {
+  assert.equal(new Set(players.map(player => player.id)).size, players.length);
+  const shortlist = players.filter(player => player.mini);
+  assert.ok(shortlist.every(player => Number.isSafeInteger(player.publishedIpl?.career)
+    && Number.isSafeInteger(player.publishedIpl?.previousSeason)));
+  const formats = new Set(players.flatMap(player => (player.additionalStats ?? []).map(record => record.format)));
+  assert.ok(formats.has('First-class') && formats.has('List A') && formats.has('T20I'));
+  assert.ok(players.filter(player => player.photo).length > 29);
+  for (const player of players.filter(candidate => candidate.photo)) {
+    assert.ok(player.photoCredit?.artist && player.photoCredit?.licenseUrl && player.photoCredit?.source);
+    if (player.photo.startsWith('/')) {
+      assert.match(player.photo, /^\/portraits\/[a-z0-9-]+\.webp$/);
+      assert.ok(existsSync(new URL('../public' + player.photo, import.meta.url)), player.name);
+      assert.ok(player.originalPhoto?.startsWith('https://'));
+    } else assert.ok(player.photo.startsWith('https://'));
   }
 });

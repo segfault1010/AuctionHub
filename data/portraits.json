@@ -1,246 +1,203 @@
 {
-  "trent-boult": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/2018.02.03.22.23.14-AUSvNZL_T20_AUS_innings%2C_SCG_%2839533156665%29.jpg/500px-2018.02.03.22.23.14-AUSvNZL_T20_AUS_innings%2C_SCG_%2839533156665%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "akash-deep": {
+    "photo": "/portraits/akash-deep.webp",
     "photoCredit": {
-      "artist": "www.davidmolloyphotography.com from Sydney, Australia",
-      "license": "CC BY 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-      "source": "https://commons.wikimedia.org/wiki/File:2018.02.03.22.23.14-AUSvNZL_T20_AUS_innings,_SCG_(39533156665).jpg"
-    }
+      "artist": "JaumeBG",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Akash_Deep.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Akash_Deep.jpg/500px-Akash_Deep.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
-  "tushar-deshpande": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Tushar_Deshpande.jpg/500px-Tushar_Deshpande.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "anmolpreet-singh": {
+    "photo": "/portraits/anmolpreet-singh.webp",
     "photoCredit": {
       "artist": "Dee03",
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Tushar_Deshpande.jpg"
-    }
+      "source": "https://commons.wikimedia.org/wiki/File:Anmolpreet_Singh_2.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/Anmolpreet_Singh_2.jpg/500px-Anmolpreet_Singh_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
-  "deepak-chahar": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Deepak_Chahar.jpg/500px-Deepak_Chahar.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "anshul-kamboj": {
+    "photo": "/portraits/anshul-kamboj.webp",
     "photoCredit": {
-      "artist": "G. D. GOENKA SCHOOL, AGRA",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Deepak_Chahar.jpg"
-    }
-  },
-  "shai-hope": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Shai_Hope.jpg/500px-Shai_Hope.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "CRICKETNEXT",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Shai_Hope.jpg"
-    }
-  },
-  "karun-nair": {
-    "photo": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Karun_nair_With_Rashid_Zirak.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-    "photoCredit": {
-      "artist": "User:Vishu@2008",
+      "artist": "JaumeBG",
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Karun_nair_With_Rashid_Zirak.jpg"
-    }
-  },
-  "shimron-hetmyer": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Shimron_Hetmyer.jpg/500px-Shimron_Hetmyer.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "CRICKETNEXT",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Shimron_Hetmyer.jpg"
-    }
-  },
-  "rashid-khan": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Rashid_Khan.jpg/500px-Rashid_Khan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Afghanistan Cricket Board",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Rashid_Khan.jpg"
-    }
-  },
-  "mujeeb-ur-rahman": {
-    "photo": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Mujeeb_Ur_Rahman_celebrating.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-    "photoCredit": {
-      "artist": "Afghanistan Cricket Board",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Mujeeb_Ur_Rahman_celebrating.jpg"
-    }
-  },
-  "wanindu-hasaranga": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Waniya.jpg/500px-Waniya.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "04 ATM 04",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Waniya.jpg"
-    }
-  },
-  "phil-salt": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/2_02_Phil_Salt.jpg/500px-2_02_Phil_Salt.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Dave Morton",
-      "license": "Public domain",
-      "licenseUrl": "https://commons.wikimedia.org/wiki/File:2_02_Phil_Salt.jpg",
-      "source": "https://commons.wikimedia.org/wiki/File:2_02_Phil_Salt.jpg"
-    }
-  },
-  "virat-kohli": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Virat_Kohli_during_the_India_vs_Aus_4th_Test_match_at_Narendra_Modi_Stadium_on_09_March_2023.jpg/500px-Virat_Kohli_during_the_India_vs_Aus_4th_Test_match_at_Narendra_Modi_Stadium_on_09_March_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Prime Minister's Office",
-      "license": "GODL-India",
-      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
-      "source": "https://commons.wikimedia.org/wiki/File:Virat_Kohli_during_the_India_vs_Aus_4th_Test_match_at_Narendra_Modi_Stadium_on_09_March_2023.jpg"
-    }
-  },
-  "jos-buttler": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Jos_Buttler_in_2023.jpg/500px-Jos_Buttler_in_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Number 10",
-      "license": "CC BY 2.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Jos_Buttler_in_2023.jpg"
-    }
-  },
-  "shubman-gill": {
-    "photo": "https://upload.wikimedia.org/wikipedia/commons/3/34/Shubman_Gill_2023_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-    "photoCredit": {
-      "artist": "Bollywood Hungama",
-      "license": "CC BY 3.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Shubman_Gill_2023_(cropped).jpg"
-    }
-  },
-  "rohit-sharma": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Shri_Rohit_Gurunath_Sharma_%28Cropped%29.jpg/500px-Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Shri_Rohit_Gurunath_Sharma_%28Cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Prime Minister's Office",
-      "license": "GODL-India",
-      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
-      "source": "https://commons.wikimedia.org/wiki/File:Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Shri_Rohit_Gurunath_Sharma_(Cropped).jpg"
-    }
-  },
-  "rishabh-pant": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Rishabh_Pant.jpg/500px-Rishabh_Pant.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Prime Minister's Office",
-      "license": "GODL-India",
-      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
-      "source": "https://commons.wikimedia.org/wiki/File:Rishabh_Pant.jpg"
-    }
-  },
-  "jasprit-bumrah": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Jasprit_Bumrah_in_PMO_New_Delhi.jpg/500px-Jasprit_Bumrah_in_PMO_New_Delhi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Prime Minister's Office",
-      "license": "GODL-India",
-      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
-      "source": "https://commons.wikimedia.org/wiki/File:Jasprit_Bumrah_in_PMO_New_Delhi.jpg"
-    }
+      "source": "https://commons.wikimedia.org/wiki/File:Anshul_Kamboj.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a5/Anshul_Kamboj.jpg/500px-Anshul_Kamboj.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   "arshdeep-singh": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Arshdeep_Singh_Family_%28Cropped%29.jpg/500px-Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Arshdeep_Singh_Family_%28Cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "photo": "/portraits/arshdeep-singh.webp",
     "photoCredit": {
       "artist": "Prime Minister's Office",
       "license": "GODL-India",
       "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
       "source": "https://commons.wikimedia.org/wiki/File:Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Arshdeep_Singh_Family_(Cropped).jpg"
-    }
-  },
-  "hardik-pandya": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Hardik_Pandya_in_PMO_New_Delhi.jpg/500px-Hardik_Pandya_in_PMO_New_Delhi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Prime Minister's Office",
-      "license": "GODL-India",
-      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
-      "source": "https://commons.wikimedia.org/wiki/File:Hardik_Pandya_in_PMO_New_Delhi.jpg"
-    }
-  },
-  "suryakumar-yadav": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Suryakumar_Yadav_in_PMO_New_Delhi.jpg/500px-Suryakumar_Yadav_in_PMO_New_Delhi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Prime Minister's Office",
-      "license": "GODL-India",
-      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
-      "source": "https://commons.wikimedia.org/wiki/File:Suryakumar_Yadav_in_PMO_New_Delhi.jpg"
-    }
-  },
-  "sanju-samson": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Sanju_Samson_in_PMO_New_Delhi.jpg/500px-Sanju_Samson_in_PMO_New_Delhi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Prime Minister's Office",
-      "license": "GODL-India",
-      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
-      "source": "https://commons.wikimedia.org/wiki/File:Sanju_Samson_in_PMO_New_Delhi.jpg"
-    }
-  },
-  "ravindra-jadeja": {
-    "photo": "https://upload.wikimedia.org/wikipedia/commons/2/2c/PM_Shri_Narendra_Modi_with_Ravindra_Jadeja_%28Cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
-    "photoCredit": {
-      "artist": "Prime Minister's Office",
-      "license": "GODL-India",
-      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
-      "source": "https://commons.wikimedia.org/wiki/File:PM_Shri_Narendra_Modi_with_Ravindra_Jadeja_(Cropped).jpg"
-    }
-  },
-  "yashasvi-jaiswal": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Yashasvi_Jaiswal_in_PMO_New_Delhi.jpg/500px-Yashasvi_Jaiswal_in_PMO_New_Delhi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Prime Minister's Office",
-      "license": "GODL-India",
-      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
-      "source": "https://commons.wikimedia.org/wiki/File:Yashasvi_Jaiswal_in_PMO_New_Delhi.jpg"
-    }
-  },
-  "jaydev-unadkat": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/2_09_Jaydev_Unadkat_1.jpg/500px-2_09_Jaydev_Unadkat_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "Dave Morton",
-      "license": "Public domain",
-      "licenseUrl": "https://commons.wikimedia.org/wiki/File:2_09_Jaydev_Unadkat_1.jpg",
-      "source": "https://commons.wikimedia.org/wiki/File:2_09_Jaydev_Unadkat_1.jpg"
-    }
-  },
-  "bevon-jacobs": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Bevon_Jacobs.jpg/500px-Bevon_Jacobs.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "JaumeBG",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Bevon_Jacobs.jpg"
-    }
-  },
-  "rachin-ravindra": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Rachin_Ravindra.jpg/500px-Rachin_Ravindra.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
-    "photoCredit": {
-      "artist": "JaumeBG",
-      "license": "CC BY-SA 4.0",
-      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Rachin_Ravindra.jpg"
-    }
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Arshdeep_Singh_Family_%28Cropped%29.jpg/500px-Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Arshdeep_Singh_Family_%28Cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   "ben-stokes": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/3_14_Captain_Ben_%28cropped%29_%28cropped%29.jpg/500px-3_14_Captain_Ben_%28cropped%29_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "photo": "/portraits/ben-stokes.webp",
     "photoCredit": {
       "artist": "Dave Morton",
       "license": "Public domain",
       "licenseUrl": "https://commons.wikimedia.org/wiki/File:3_14_Captain_Ben_(cropped)_(cropped).jpg",
       "source": "https://commons.wikimedia.org/wiki/File:3_14_Captain_Ben_(cropped)_(cropped).jpg"
-    }
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/3_14_Captain_Ben_%28cropped%29_%28cropped%29.jpg/500px-3_14_Captain_Ben_%28cropped%29_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "bevon-jacobs": {
+    "photo": "/portraits/bevon-jacobs.webp",
+    "photoCredit": {
+      "artist": "JaumeBG",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Bevon_Jacobs.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/04/Bevon_Jacobs.jpg/500px-Bevon_Jacobs.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "billy-stanlake": {
+    "photo": "/portraits/billy-stanlake.webp",
+    "photoCredit": {
+      "artist": "www.davidmolloyphotography.com  from Sydney, Australia",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2018.02.03.19.47.57-Billy_Stanlake_(40429028151).jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/2018.02.03.19.47.57-Billy_Stanlake_%2840429028151%29.jpg/500px-2018.02.03.19.47.57-Billy_Stanlake_%2840429028151%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "daniel-sams": {
+    "photo": "/portraits/daniel-sams.webp",
+    "photoCredit": {
+      "artist": "Neb",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Daniel_Sams_Batting.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Daniel_Sams_Batting.jpg/500px-Daniel_Sams_Batting.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "david-wiese": {
+    "photo": "/portraits/david-wiese.webp",
+    "photoCredit": {
+      "artist": "NAPARAZZI",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:DAVID_WIESE_(15702924581).jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/DAVID_WIESE_%2815702924581%29.jpg/500px-DAVID_WIESE_%2815702924581%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "deepak-chahar": {
+    "photo": "/portraits/deepak-chahar.webp",
+    "photoCredit": {
+      "artist": "G. D. GOENKA SCHOOL, AGRA",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Deepak_Chahar.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Deepak_Chahar.jpg/500px-Deepak_Chahar.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "fazalhaq-farooqi": {
+    "photo": "/portraits/fazalhaq-farooqi.webp",
+    "photoCredit": {
+      "artist": "Afghanistan Cricket Board Official",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Fazalhaq_Farooqi.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Fazalhaq_Farooqi.jpg/500px-Fazalhaq_Farooqi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "gerald-coetzee": {
+    "photo": "/portraits/gerald-coetzee.webp",
+    "photoCredit": {
+      "artist": "EGilham",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_2_-_Gerald_Coetzee.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/RSA_vs_AUS_Day_2_-_Gerald_Coetzee.jpg/500px-RSA_vs_AUS_Day_2_-_Gerald_Coetzee.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "hardik-pandya": {
+    "photo": "/portraits/hardik-pandya.webp",
+    "photoCredit": {
+      "artist": "Prime Minister's Office",
+      "license": "GODL-India",
+      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+      "source": "https://commons.wikimedia.org/wiki/File:Hardik_Pandya_in_PMO_New_Delhi.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Hardik_Pandya_in_PMO_New_Delhi.jpg/500px-Hardik_Pandya_in_PMO_New_Delhi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "ishant-sharma": {
+    "photo": "/portraits/ishant-sharma.webp",
+    "photoCredit": {
+      "artist": "Dee03",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Ishant_Sharma_4.jpg"
+    },
+    "originalPhoto": "https://upload.wikimedia.org/wikipedia/commons/0/06/Ishant_Sharma_4.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
   },
   "jake-fraser-mcgurk": {
-    "photo": "https://upload.wikimedia.org/wikipedia/commons/c/c1/260328_D3_Jake_Fraser-McGurk_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "photo": "/portraits/jake-fraser-mcgurk.webp",
     "photoCredit": {
       "artist": "DustyNail",
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "source": "https://commons.wikimedia.org/wiki/File:260328_D3_Jake_Fraser-McGurk_01.jpg"
-    }
+    },
+    "originalPhoto": "https://upload.wikimedia.org/wikipedia/commons/c/c1/260328_D3_Jake_Fraser-McGurk_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+  },
+  "jasprit-bumrah": {
+    "photo": "/portraits/jasprit-bumrah.webp",
+    "photoCredit": {
+      "artist": "Prime Minister's Office",
+      "license": "GODL-India",
+      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+      "source": "https://commons.wikimedia.org/wiki/File:Jasprit_Bumrah_in_PMO_New_Delhi.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Jasprit_Bumrah_in_PMO_New_Delhi.jpg/500px-Jasprit_Bumrah_in_PMO_New_Delhi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "jaydev-unadkat": {
+    "photo": "/portraits/jaydev-unadkat.webp",
+    "photoCredit": {
+      "artist": "Dave Morton",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:2_09_Jaydev_Unadkat_1.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:2_09_Jaydev_Unadkat_1.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7f/2_09_Jaydev_Unadkat_1.jpg/500px-2_09_Jaydev_Unadkat_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "jos-buttler": {
+    "photo": "/portraits/jos-buttler.webp",
+    "photoCredit": {
+      "artist": "Number 10",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Jos_Buttler_in_2023.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/Jos_Buttler_in_2023.jpg/500px-Jos_Buttler_in_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "karun-nair": {
+    "photo": "/portraits/karun-nair.webp",
+    "photoCredit": {
+      "artist": "User:Vishu@2008",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Karun_nair_With_Rashid_Zirak.jpg"
+    },
+    "originalPhoto": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Karun_nair_With_Rashid_Zirak.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+  },
+  "manan-vohra": {
+    "photo": "/portraits/manan-vohra.webp",
+    "photoCredit": {
+      "artist": "Magic Book of Record",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:MananVohra_Magic_book_of_record.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f1/MananVohra_Magic_book_of_record.jpg/500px-MananVohra_Magic_book_of_record.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   "mitchell-starc": {
     "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/RSA_vs_AUS_Day_1_-_Mitchel_Starch_-2.jpg/500px-RSA_vs_AUS_Day_1_-_Mitchel_Starch_-2.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -251,14 +208,201 @@
       "source": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_1_-_Mitchel_Starch_-2.jpg"
     }
   },
+  "mohammad-nabi": {
+    "photo": "/portraits/mohammad-nabi.webp",
+    "photoCredit": {
+      "artist": "K Popal",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Mohammad_Nabi-Australia.jpg"
+    },
+    "originalPhoto": "https://upload.wikimedia.org/wikipedia/commons/4/49/Mohammad_Nabi-Australia.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+  },
+  "mujeeb-ur-rahman": {
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Mujeeb_Ur_Rahman_celebrating.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "photoCredit": {
+      "artist": "Afghanistan Cricket Board",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Mujeeb_Ur_Rahman_celebrating.jpg"
+    }
+  },
   "pat-cummins": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/RSA_vs_AUS_Day_1-47_%28cropped%29.jpg/500px-RSA_vs_AUS_Day_1-47_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "photo": "/portraits/pat-cummins.webp",
     "photoCredit": {
       "artist": "EGilham",
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
       "source": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_1-47_(cropped).jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/RSA_vs_AUS_Day_1-47_%28cropped%29.jpg/500px-RSA_vs_AUS_Day_1-47_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "phil-salt": {
+    "photo": "/portraits/phil-salt.webp",
+    "photoCredit": {
+      "artist": "Dave Morton",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:2_02_Phil_Salt.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:2_02_Phil_Salt.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/2_02_Phil_Salt.jpg/500px-2_02_Phil_Salt.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "rachin-ravindra": {
+    "photo": "/portraits/rachin-ravindra.webp",
+    "photoCredit": {
+      "artist": "JaumeBG",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Rachin_Ravindra.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Rachin_Ravindra.jpg/500px-Rachin_Ravindra.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "rashid-khan": {
+    "photo": "/portraits/rashid-khan.webp",
+    "photoCredit": {
+      "artist": "Afghanistan Cricket Board",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Rashid_Khan.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Rashid_Khan.jpg/500px-Rashid_Khan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "ravindra-jadeja": {
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/2/2c/PM_Shri_Narendra_Modi_with_Ravindra_Jadeja_%28Cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "photoCredit": {
+      "artist": "Prime Minister's Office",
+      "license": "GODL-India",
+      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+      "source": "https://commons.wikimedia.org/wiki/File:PM_Shri_Narendra_Modi_with_Ravindra_Jadeja_(Cropped).jpg"
     }
+  },
+  "reece-topley": {
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/3/34/Reece_Topley_%28cropped%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "photoCredit": {
+      "artist": "Kyle Andrews",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Reece_Topley_(cropped).png"
+    }
+  },
+  "richard-gleeson": {
+    "photo": "/portraits/richard-gleeson.webp",
+    "photoCredit": {
+      "artist": "Charltonkyle",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Richard_Gleeson.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/Richard_Gleeson.jpg/500px-Richard_Gleeson.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "rishabh-pant": {
+    "photo": "/portraits/rishabh-pant.webp",
+    "photoCredit": {
+      "artist": "Prime Minister's Office",
+      "license": "GODL-India",
+      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+      "source": "https://commons.wikimedia.org/wiki/File:Rishabh_Pant.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Rishabh_Pant.jpg/500px-Rishabh_Pant.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "rohit-sharma": {
+    "photo": "/portraits/rohit-sharma.webp",
+    "photoCredit": {
+      "artist": "Prime Minister's Office",
+      "license": "GODL-India",
+      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+      "source": "https://commons.wikimedia.org/wiki/File:Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Shri_Rohit_Gurunath_Sharma_(Cropped).jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Shri_Rohit_Gurunath_Sharma_%28Cropped%29.jpg/500px-Prime_Minister_Of_Bharat_Shri_Narendra_Damodardas_Modi_with_Shri_Rohit_Gurunath_Sharma_%28Cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "roston-chase": {
+    "photo": "/portraits/roston-chase.webp",
+    "photoCredit": {
+      "artist": "Calistemon",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Roston_Chase_batting_at_Perth_Stadium,_First_Test_Australia_versus_West_Indies,_2_December_2022_09.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Roston_Chase_batting_at_Perth_Stadium%2C_First_Test_Australia_versus_West_Indies%2C_2_December_2022_09.jpg/500px-Roston_Chase_batting_at_Perth_Stadium%2C_First_Test_Australia_versus_West_Indies%2C_2_December_2022_09.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "sanju-samson": {
+    "photo": "/portraits/sanju-samson.webp",
+    "photoCredit": {
+      "artist": "Prime Minister's Office",
+      "license": "GODL-India",
+      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+      "source": "https://commons.wikimedia.org/wiki/File:Sanju_Samson_in_PMO_New_Delhi.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/Sanju_Samson_in_PMO_New_Delhi.jpg/500px-Sanju_Samson_in_PMO_New_Delhi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "sanvir-singh": {
+    "photo": "/portraits/sanvir-singh.webp",
+    "photoCredit": {
+      "artist": "Dee03",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Sanvir_Singh.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Sanvir_Singh.jpg/500px-Sanvir_Singh.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "shahrukh-khan": {
+    "photo": "/portraits/shahrukh-khan.webp",
+    "photoCredit": {
+      "artist": "Dee03",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Shahrukh_Khan.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/Shahrukh_Khan.jpg/500px-Shahrukh_Khan.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "shai-hope": {
+    "photo": "/portraits/shai-hope.webp",
+    "photoCredit": {
+      "artist": "CRICKETNEXT",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Shai_Hope.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Shai_Hope.jpg/500px-Shai_Hope.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "shimron-hetmyer": {
+    "photo": "/portraits/shimron-hetmyer.webp",
+    "photoCredit": {
+      "artist": "CRICKETNEXT",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Shimron_Hetmyer.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Shimron_Hetmyer.jpg/500px-Shimron_Hetmyer.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "shubman-gill": {
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/3/34/Shubman_Gill_2023_%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "photoCredit": {
+      "artist": "Bollywood Hungama",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Shubman_Gill_2023_(cropped).jpg"
+    }
+  },
+  "suryakumar-yadav": {
+    "photo": "/portraits/suryakumar-yadav.webp",
+    "photoCredit": {
+      "artist": "Prime Minister's Office",
+      "license": "GODL-India",
+      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+      "source": "https://commons.wikimedia.org/wiki/File:Suryakumar_Yadav_in_PMO_New_Delhi.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Suryakumar_Yadav_in_PMO_New_Delhi.jpg/500px-Suryakumar_Yadav_in_PMO_New_Delhi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "tom-curran": {
+    "photo": "/portraits/tom-curran.webp",
+    "photoCredit": {
+      "artist": "Ytfc23",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Tom_Curran_cricketer.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/Tom_Curran_cricketer.jpg/500px-Tom_Curran_cricketer.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   },
   "travis-head": {
     "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b8/RSA_vs_AUS_Day_3-Travis_Head-1.jpg/500px-RSA_vs_AUS_Day_3-Travis_Head-1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
@@ -269,13 +413,83 @@
       "source": "https://commons.wikimedia.org/wiki/File:RSA_vs_AUS_Day_3-Travis_Head-1.jpg"
     }
   },
-  "akash-deep": {
-    "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/Akash_Deep.jpg/500px-Akash_Deep.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+  "trent-boult": {
+    "photo": "/portraits/trent-boult.webp",
     "photoCredit": {
-      "artist": "JaumeBG",
+      "artist": "www.davidmolloyphotography.com from Sydney, Australia",
+      "license": "CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "source": "https://commons.wikimedia.org/wiki/File:2018.02.03.22.23.14-AUSvNZL_T20_AUS_innings,_SCG_(39533156665).jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/2018.02.03.22.23.14-AUSvNZL_T20_AUS_innings%2C_SCG_%2839533156665%29.jpg/500px-2018.02.03.22.23.14-AUSvNZL_T20_AUS_innings%2C_SCG_%2839533156665%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "tushar-deshpande": {
+    "photo": "/portraits/tushar-deshpande.webp",
+    "photoCredit": {
+      "artist": "Dee03",
       "license": "CC BY-SA 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-      "source": "https://commons.wikimedia.org/wiki/File:Akash_Deep.jpg"
+      "source": "https://commons.wikimedia.org/wiki/File:Tushar_Deshpande.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Tushar_Deshpande.jpg/500px-Tushar_Deshpande.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "umesh-yadav": {
+    "photo": "/portraits/umesh-yadav.webp",
+    "photoCredit": {
+      "artist": "Dee03",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Umesh_Yadav.jpg"
+    },
+    "originalPhoto": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Umesh_Yadav.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled"
+  },
+  "umran-malik": {
+    "photo": "https://upload.wikimedia.org/wikipedia/commons/9/93/Umran_Malik_in_GGM.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "photoCredit": {
+      "artist": "Gorav Sharma",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Umran_Malik_in_GGM.jpg"
     }
+  },
+  "virat-kohli": {
+    "photo": "/portraits/virat-kohli.webp",
+    "photoCredit": {
+      "artist": "Prime Minister's Office",
+      "license": "GODL-India",
+      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+      "source": "https://commons.wikimedia.org/wiki/File:Virat_Kohli_during_the_India_vs_Aus_4th_Test_match_at_Narendra_Modi_Stadium_on_09_March_2023.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Virat_Kohli_during_the_India_vs_Aus_4th_Test_match_at_Narendra_Modi_Stadium_on_09_March_2023.jpg/500px-Virat_Kohli_during_the_India_vs_Aus_4th_Test_match_at_Narendra_Modi_Stadium_on_09_March_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "wanindu-hasaranga": {
+    "photo": "/portraits/wanindu-hasaranga.webp",
+    "photoCredit": {
+      "artist": "04 ATM 04",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Waniya.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Waniya.jpg/500px-Waniya.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "will-sutherland": {
+    "photo": "/portraits/will-sutherland.webp",
+    "photoCredit": {
+      "artist": "@evermorestation on Twitter",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+      "source": "https://commons.wikimedia.org/wiki/File:Will_Sutherland_2023_BBL_(cropped).png"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Will_Sutherland_2023_BBL_%28cropped%29.png/500px-Will_Sutherland_2023_BBL_%28cropped%29.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+  },
+  "yashasvi-jaiswal": {
+    "photo": "/portraits/yashasvi-jaiswal.webp",
+    "photoCredit": {
+      "artist": "Prime Minister's Office",
+      "license": "GODL-India",
+      "licenseUrl": "https://data.gov.in/sites/default/files/Gazette_Notification_OGDL.pdf",
+      "source": "https://commons.wikimedia.org/wiki/File:Yashasvi_Jaiswal_in_PMO_New_Delhi.jpg"
+    },
+    "originalPhoto": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Yashasvi_Jaiswal_in_PMO_New_Delhi.jpg/500px-Yashasvi_Jaiswal_in_PMO_New_Delhi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
   }
 }

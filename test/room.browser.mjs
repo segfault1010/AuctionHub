@@ -41,6 +41,21 @@ test('two browsers share a sale, resume their seats and get the same tournament 
     await mkdir(capture, { recursive: true });
     await host.screenshot({ path: join(capture, 'home.png') });
   }
+  const directoryPage = await browser.newPage({ viewport: { width: 1024, height: 900 } });
+  directoryPage.on('pageerror', (error) => runtimeErrors.push(error.message));
+  await directoryPage.goto(base + '/?players=1');
+  await directoryPage.getByRole('heading', { name: 'Player directory' }).waitFor();
+  await directoryPage.getByRole('textbox', { name: 'Search players' }).fill('Virat Kohli');
+  await directoryPage.getByRole('heading', { name: 'Virat Kohli', exact: true }).waitFor();
+  const portrait = directoryPage.getByRole('img', { name: 'Virat Kohli', exact: true });
+  await portrait.waitFor();
+  assert.match(await portrait.getAttribute('src'), /^\/portraits\/virat-kohli\.webp$/);
+  await directoryPage.getByRole('combobox', { name: 'Stat format' }).selectOption({ label: 'Recent T20' });
+  if (capture) await directoryPage.screenshot({ path: join(capture, 'directory.png') });
+  await directoryPage.getByRole('textbox', { name: 'Search players' }).fill('Manvanth Kumar');
+  await directoryPage.getByRole('heading', { name: 'Manvanth Kumar', exact: true }).waitFor();
+  await directoryPage.getByText('Photo unavailable', { exact: true }).waitFor();
+  await directoryPage.close();
   await host.getByLabel('Display name').fill('Auctioneer');
   await host.getByRole('button', { name: /2027 Mini/ }).click();
   await host.getByRole('button', { name: 'Mumbai Indians', exact: true }).click();

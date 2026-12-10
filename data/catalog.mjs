@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 
-export const catalogVersion = 'ipl-2027-pre-auction-2026-12-10';
+export const catalogVersion = 'ipl-2027-pre-auction-2026-12-10-r2';
 export const catalogAsOf = '2026-12-10';
 export const catalogSources = {
   shortlist: 'https://www.iplt20.com/news/article/tata-ipl-2027-player-auction-list-announced',
@@ -54,6 +54,7 @@ const miniPlayers = readRows('shortlist.tsv').map(row => enrich({
   battingHand: row.battingHand,
   bowlingStyle: row.bowlingStyle,
   iplMatches: Number(row.iplMatches),
+  publishedIpl: { career: Number(row.iplMatches), previousSeason: Number(row.lastIplMatches) },
   association: row.association,
   mini: true,
 }));

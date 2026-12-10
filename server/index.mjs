@@ -110,6 +110,9 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
   async function handle(request, response) {
     const url = new URL(request.url, 'http://localhost');
     const method = request.method;
+    if (url.pathname === '/api/catalog/players' && method === 'GET') {
+      return json(response, 200, { players, catalogAsOf });
+    }
     if (url.pathname === '/api/catalog' && method === 'GET') {
       return json(response, 200, { teams, catalogAsOf, catalogSources, catalogVersion, defaultSettings });
     }
