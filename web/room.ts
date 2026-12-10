@@ -58,6 +58,10 @@ export async function watchRoom(
     headers: { Authorization: 'Bearer ' + credentials.token }, signal,
   });
   if (!response.ok || !response.body) throw new Error('Lost the live connection.');
+  if (response.headers.get('content-type')?.includes('application/json')) {
+    receive(await response.json() as Room);
+    return 'poll';
+  }
   let buffer = '';
   for await (const chunk of response.body.pipeThrough(new TextDecoderStream()) as unknown as AsyncIterable<string>) {
     buffer += chunk;
@@ -69,6 +73,7 @@ export async function watchRoom(
       end = buffer.indexOf('\n\n');
     }
   }
+  return 'stream';
 }
 
 const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 0 });

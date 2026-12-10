@@ -37,3 +37,9 @@ npm run test:browser
 ```
 
 Set `CHROMIUM_PATH` to use an existing Chromium executable. The browser test uses a temporary SQLite database and a local HTTP listener. It exercises separate desktop and mobile sessions, observes a shared bid and sale, restarts the server, and runs the tournament on the restored room.
+
+## Vercel deployment
+
+Link the repository to a Vercel project and attach a **private** Vercel Blob store to the project. The store's project credentials are only used by the Node function. `vercel.json` builds the Vite client and routes room requests to the function in Mumbai.
+
+Hosted rooms use authenticated snapshots and ETag-conditioned writes to persist bids across function instances. While participants are connected, browsers poll to advance server deadlines and update presence. Local development still uses the SQLite server and its real-time stream. Hosted rooms and local room codes belong to separate stores.

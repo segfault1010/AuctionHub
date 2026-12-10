@@ -463,11 +463,15 @@ function App() {
 
     async function listen() {
       try {
-        await watchRoom(credentials!, controller.signal, (state) => {
+        const delivery = await watchRoom(credentials!, controller.signal, (state) => {
           if (controller.signal.aborted) return;
           receive(state);
           setConnected(true);
         });
+        if (delivery === 'poll') {
+          if (!controller.signal.aborted) retry = window.setTimeout(() => void listen(), 950);
+          return;
+        }
       } catch { /* A new stream starts with the latest committed snapshot. */ }
       if (controller.signal.aborted) return;
       setConnected(false);

@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "regions": ["bom1"],
+  "functions": {
+    "api/auction.js": {
+      "includeFiles": "data/**",
+      "maxDuration": 30
+    }
+  },
+  "rewrites": [
+    { "source": "/api/catalog", "destination": "/api/auction?route=catalog" },
+    { "source": "/api/rooms", "destination": "/api/auction?route=rooms" },
+    { "source": "/api/rooms/:path*", "destination": "/api/auction?route=rooms/:path*" }
+  ]
+}
