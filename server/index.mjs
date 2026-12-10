@@ -15,7 +15,7 @@ const catalog = { teams, players };
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
 const mimeTypes = {
   '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp',
+  '.html': 'text/html; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg',
 };
 export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctionhub.sqlite' } = {}) {
   if (database !== ':memory:') mkdirSync(dirname(database), { recursive: true });

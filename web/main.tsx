@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Activity, Monitor, ArrowDownRight, ArrowRight, BarChart3, Check, ChevronLeft, CircleHelp, Clock3, Copy,
-  Gavel, Globe2, Layers3, ListFilter, LockKeyhole, Medal, Radio, Search, Settings2, Shield, Star,
+  Gavel, Globe2, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
   Trophy, UserRound, Users, X,
 } from 'lucide-react';
 import { api, RoomConnectionError, commandId, money, watchRoom, type Catalog, type Command, type Format, type Franchise,
@@ -25,7 +25,8 @@ function Badge({ team }: { team: Pick<Franchise, 'id' | 'color'> }) {
   return <span className="team-badge" style={{ '--team': team.color } as CSSProperties}>{team.id.toUpperCase()}</span>;
 }
 function Brand({ leave }: { leave?: () => void }) {
-  return <button className="brand" onClick={leave} aria-label="AuctionHub home"><span className="brand-mark"><Gavel size={19} /></span><span>Auction<span>Hub</span></span></button>;
+  const wordmark = <><span className="brand-mark"><Gavel size={18} /></span><span>AuctionHub</span></>;
+  return leave ? <button className="brand" onClick={leave} aria-label="AuctionHub home">{wordmark}</button> : <a className="brand" href="./" aria-label="AuctionHub home">{wordmark}</a>;
 }
 function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
   return <dialog open aria-modal="true" aria-label={title} className="modal" onKeyDown={(event) => event.key === 'Escape' && close()}>
@@ -53,19 +54,17 @@ function Home({ catalog, invite, enter, error, busy }: {
   const [timing, setTiming] = useState(sampleSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   return <>
-    <header className="top"><div className="nav layout"><Brand /><span className="nav-season"><span /> IPL SEASON 2027</span></div></header>
+    <header className="top"><div className="nav layout"><Brand /><span className="nav-season">CRICKET AUCTIONS / 2027</span></div></header>
     <main className="layout home">
       <section className="home-grid">
         <div className="intro">
-          <div className="intro-top"><Radio size={16} /> LIVE WITH FRIENDS</div>
-          <h1>Build your<br />dream XI<span>.</span></h1>
-          <p>Take a seat at the IPL auction. Retain your core, raise your paddle, and see which squad comes out on top.</p>
-          <div className="field-art" aria-hidden="true">
-            <div className="field field-outer" /><div className="field field-inner" />
-            <div className="pitch"><i /><i /></div><span className="fielder f1" /><span className="fielder f2" />
-            <span className="fielder f3" /><span className="fielder f4" /><span className="fielder f5" />
-            <span className="fielder f6" /><span className="fielder f7" /><span className="fielder f8" />
-          </div>
+          <div className="intro-top">Fantasy cricket</div>
+          <h1>The IPL <em>auction room</em></h1>
+          <p>Run a live fantasy cricket auction for two to ten IPL franchises. Set the rules, claim a team and bid against your friends.</p>
+          <figure className="stadium">
+            <img src="/hyderabad-cricket.jpg" alt="An evening IPL match at Rajiv Gandhi International Cricket Stadium in Hyderabad" width={960} height={720} fetchPriority="high" />
+            <figcaption><span>Hyderabad, 2025</span><span><a href="https://commons.wikimedia.org/wiki/File:Rajiv_Gandhi_International_Cricket_Stadium.jpg">Naren.Ayinala</a> / <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></figcaption>
+          </figure>
         </div>
         <form className="panel setup" onSubmit={(event) => {
           event.preventDefault();
@@ -79,8 +78,8 @@ function Home({ catalog, invite, enter, error, busy }: {
           {tab === 'join' ? <label>Room code<input required maxLength={6} pattern="[A-Z2-9]{6}" autoCapitalize="characters" placeholder="6-character code" value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))} /></label> : <>
             <fieldset><legend>Auction format</legend><div className="mode-grid">
-              <button type="button" aria-pressed={format === 'mega'} onClick={() => setFormat('mega')}><Layers3 size={17} /><strong>Fantasy Mega</strong><small>Retentions + RTM</small></button>
-              <button type="button" aria-pressed={format === 'mini'} onClick={() => setFormat('mini')}><Gavel size={17} /><strong>2027 Mini</strong><small>Real squads + purses</small></button>
+              <button type="button" aria-pressed={format === 'mega'} onClick={() => setFormat('mega')}><strong>Fantasy Mega</strong><small>Retentions and right to match</small></button>
+              <button type="button" aria-pressed={format === 'mini'} onClick={() => setFormat('mini')}><strong>2027 Mini</strong><small>Published squads and purses</small></button>
             </div></fieldset>
             <fieldset><legend>Participating teams <span>{teamIds.length} selected</span></legend><div className="team-picks">
               {catalog?.teams.map((team) => {
@@ -99,11 +98,6 @@ function Home({ catalog, invite, enter, error, busy }: {
           <small className="privacy"><LockKeyhole size={13} /> Private rooms for friends</small>
         </form>
       </section>
-      <section className="home-details">
-        <div><Users /><span><strong>2–10 franchises</strong><small>One manager per team</small></span></div>
-        <div><Gavel /><span><strong>Live bidding</strong><small>One auctioneer, one clock</small></span></div>
-        <div><Trophy /><span><strong>Simulated seasons</strong><small>Win with the squad you build</small></span></div>
-      </section>
     </main>
     <footer className="layout site-footer"><span>AuctionHub · Independent IPL fan game</span><a href="https://www.iplt20.com/auction/2027/to-be-auctioned">2027 auction source <ArrowDownRight size={13} /></a></footer>
   </>;
@@ -114,6 +108,7 @@ function TeamTable({ room, players, send, busy }: { room: Room; players: PlayerI
   const active = room.teams.find((team) => team.id === selected);
   const lobby = room.phase === 'lobby';
   return <section className="panel panel-content"><div className="section-heading"><h2>{lobby ? 'Claim a franchise' : 'Franchise desks'}</h2><span>{room.teams.length} teams</span></div>
+    <div className="table-labels" aria-hidden="true"><span>Franchise</span><span>Purse / squad</span></div>
     <div className="franchise-list">{room.teams.map((team) => {
       const manager = room.members.find((member) => member.id === team.managerId);
       const leading = room.lot?.leaderId === team.id && room.lot.stage === 'open';
@@ -200,7 +195,7 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
   const isLead = squad?.id === lot.leaderId;
   const locked = busy || room.paused;
   return <section className="panel stage">
-    <div className="stage-top"><span><Radio size={16} /> LOT {lot.id} <i /> {lot.set}</span><button className={'icon-button' + (starred ? ' starred' : '')} aria-label={starred ? 'Remove from watchlist' : 'Add to watchlist'} onClick={star}><Star size={19} /></button><Clock room={room} /></div>
+    <div className="stage-top"><span><b>Lot {lot.id}</b><i />{lot.set}</span><button className={'icon-button' + (starred ? ' starred' : '')} aria-label={starred ? 'Remove from watchlist' : 'Add to watchlist'} onClick={star}><Star size={19} /></button><Clock room={room} /></div>
     <StatCard key={player.id} player={player} />
     <div className="bid-box"><div><small>{lot.price ? labels[lot.stage] : 'Reserve price'}</small><strong>{money(lot.price || player.reserve)}</strong>
       {team && <span className="lead-label"><Badge team={team} />{lot.stage === 'sold' ? 'Bought by ' : 'Leading · '}{team.name}</span>}</div>
@@ -371,7 +366,7 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
     <main className={'layout room' + (projector ? ' projector' : '')}>
       <button className="quiet back" onClick={leave}><ChevronLeft size={16} /> Room setup</button>
       <div className="room-title"><div><span className="status-line"><span className={connection ? 'status-dot' : 'status-dot offline'} />{connection ? (room.phase === 'lobby' ? 'LOBBY' : room.phase === 'finished' ? 'AUCTION COMPLETE' : 'LIVE ROOM') : 'RECONNECTING'}</span>
-        <h1>{room.mode === 'mega' ? 'Fantasy Mega 2027' : 'IPL 2027 Mini'}</h1><p>Hosted by {host?.name ?? 'Auctioneer'} · Room <b>{room.code}</b></p></div>
+        <h1>{room.mode === 'mega' ? 'Fantasy Mega 2027' : 'IPL 2027 Mini'}</h1><p>Hosted by {host?.name ?? 'Auctioneer'} · Room <b>{room.code}</b>{squad && <> · Managing <b>{squad.id.toUpperCase()}</b></>}</p></div>
         <div className="header-actions"><button className="secondary" aria-pressed={projector} onClick={() => setProjector(!projector)}><Monitor size={17} /> {projector ? 'Exit projector' : 'Projector'}</button>
         {!projector && <button className="secondary" onClick={() => setShowWatch(true)}><Star size={17} /> Watchlist {watchlist.length > 0 && '(' + watchlist.length + ')'}</button>}</div>
       </div>
