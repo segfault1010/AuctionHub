@@ -1,0 +1,283 @@
+lot	setNumber	set	name	country	role	status	reserveLakh	formerTeam	battingHand	bowlingStyle	iplMatches	lastIplMatches	association
+1	1	BA1	Bevon Jacobs	New Zealand	Batter	Capped	200		RHB	RIGHT ARM Medium Fast	0	0	
+2	1	BA1	Daryl Mitchell	New Zealand	Batter	Capped	200		RHB	RIGHT ARM Medium Fast	15	0	
+3	1	BA1	Jake Fraser-McGurk	Australia	Batter	Capped	200		RHB		15	0	
+4	1	BA1	Karun Nair	India	Batter	Capped	75	DC	RHB	RIGHT ARM Off Spin	86	2	KSCA
+5	1	BA1	Pathum Nissanka	Sri Lanka	Batter	Capped	75	DC	RHB		10	10	
+6	1	BA1	Shimron Hetmyer	West Indies	Batter	Capped	200	RR	LHB		94	8	
+7	1	BA1	Sineth Jayawardena	Sri Lanka	Batter	Capped	75		LHB	RIGHT ARM Off Spin	0	0	
+8	2	AL1	Ben Stokes	England	All-rounder	Capped	200		LHB	RIGHT ARM Medium Fast	45	0	
+9	2	AL1	Deepak Hooda	India	All-rounder	Capped	75		RHB	RIGHT ARM Off Spin	125	0	RCA
+10	2	AL1	Dian Forrester	South Africa	All-rounder	Capped	75	CSK	LHB	RIGHT ARM Medium Fast	0	0	
+11	2	AL1	Duan Jansen	South Africa	All-rounder	Capped	100		LHB	LEFT ARM Fast Medium	1	0	
+12	2	AL1	Nathan Smith	New Zealand	All-rounder	Capped	100		RHB	RIGHT ARM Fast Medium	0	0	
+13	2	AL1	Rachin Ravindra	New Zealand	All-rounder	Capped	200	KKR	LHB	LEFT ARM Slow Orthodox	18	0	
+14	2	AL1	Shamar Springer	West Indies	All-rounder	Capped	75		RHB	RIGHT ARM Fast Medium	0	0	
+15	2	AL1	Wanindu Hasaranga	Sri Lanka	All-rounder	Capped	200	LSG	RHB	RIGHT ARM Leg Spin	37	0	
+16	3	WK1	Connor Esterhuizen	South Africa	Wicketkeeper	Capped	75	GT	RHB		0	0	
+17	3	WK1	Kusal Mendis	Sri Lanka	Wicketkeeper	Capped	100		RHB		1	0	
+18	3	WK1	Rahul Tripathi	India	Wicketkeeper	Capped	75	KKR	RHB		102	0	MACA
+19	3	WK1	Shai Hope	West Indies	Wicketkeeper	Capped	200		RHB		9	0	
+20	4	FA1	Akash Deep	India	Bowler	Capped	100	KKR	RHB	RIGHT ARM Fast	14	0	CAB
+21	4	FA1	Anrich Nortje	South Africa	Bowler	Capped	200	LSG	RHB	RIGHT ARM Fast	49	1	
+22	4	FA1	Avesh Khan	India	Bowler	Capped	200	LSG	RHB	RIGHT ARM Fast	83	7	MPCA
+23	4	FA1	Deepak Chahar	India	Bowler	Capped	200	MI	RHB	RIGHT ARM Fast	103	8	RCA
+24	4	FA1	Jaydev Unadkat	India	Bowler	Capped	100	SRH	RHB	LEFT ARM Fast Medium	116	4	SCA
+25	4	FA1	Matheesha Pathirana	Sri Lanka	Bowler	Capped	200	KKR	RHB	RIGHT ARM Fast	33	1	
+26	4	FA1	Trent Boult	New Zealand	Bowler	Capped	200	MI	RHB	LEFT ARM Fast	125	5	
+27	4	FA1	Tushar Deshpande	India	Bowler	Capped	100	RR	LHB	RIGHT ARM Fast	53	7	MCA
+28	5	SP1	Allah Mohammad Ghazanfar	Afghanistan	Bowler	Capped	150	MI	RHB	RIGHT ARM Off Spin	11	11	
+29	5	SP1	Arab Gul	Afghanistan	Bowler	Capped	75		RHB	RIGHT ARM Leg Spin	0	0	
+30	5	SP1	Maheesh Theekshana	Sri Lanka	Bowler	Capped	100		RHB	RIGHT ARM Off Spin	38	0	
+31	5	SP1	Mujeeb Ur Rahman	Afghanistan	Bowler	Capped	200		RHB	RIGHT ARM Off Spin	20	0	
+32	6	UBA1	Himmat Singh	India	Batter	Uncapped	30	LSG	RHB	RIGHT ARM Off Spin	9	6	DDCA
+33	6	UBA1	Mahipal Lomror	India	Batter	Uncapped	40	MI	LHB	LEFT ARM Slow Orthodox	40	0	RCA
+34	6	UBA1	Nitish Rana	India	Batter	Uncapped	50	DC	LHB	RIGHT ARM Off Spin	129	9	DDCA
+35	6	UBA1	Pukhraj Mann	India	Batter	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	HPCA
+36	6	UBA1	Sahil Parakh	India	Batter	Uncapped	30	DC	LHB	RIGHT ARM Off Spin	4	4	MACA
+37	6	UBA1	Shahrukh Khan	India	Batter	Uncapped	30	GT	RHB	RIGHT ARM Off Spin	65	9	TNCA
+38	6	UBA1	Uday Saharan	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	PCA
+39	6	UBA1	Yash Dhull	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	4	0	DDCA
+40	7	UAL1	Khilan Patel	India	All-rounder	Uncapped	30		LHB	LEFT ARM Slow Orthodox	0	0	GUCA
+41	7	UAL1	Krish Bhagat	India	All-rounder	Uncapped	30	MI	RHB	RIGHT ARM Fast Medium	3	3	PCA
+42	7	UAL1	M Hemanth Reddy	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	ACA
+43	7	UAL1	Manvanth Kumar	India	All-rounder	Uncapped	30		LHB	RIGHT ARM Medium Fast	0	0	KSCA
+44	7	UAL1	Nehal Wadhera	India	All-rounder	Uncapped	30	PBKS	LHB	RIGHT ARM Leg Spin	44	8	HPCA
+45	7	UAL1	Prashant Veer	India	All-rounder	Uncapped	30	CSK	LHB	LEFT ARM Slow Orthodox	6	6	UPCA
+46	7	UAL1	Sukhdeep Singh Bajwa	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Fast Medium	0	0	PCA
+47	7	UAL1	Vikalp Tiwari	India	All-rounder	Uncapped	30		LHB	LEFT ARM Slow Orthodox	0	0	CSCSCA
+48	8	UWK1	Abishek Porel	India	Wicketkeeper	Uncapped	40	DC	LHB	RIGHT ARM Off Spin	35	4	CAB
+49	8	UWK1	Bipin Saurabh	India	Wicketkeeper	Uncapped	30		RHB		0	0	BICA
+50	8	UWK1	Mohammed Azharuddeen	India	Wicketkeeper	Uncapped	30		RHB		0	0	KCA
+51	8	UWK1	Ravi Singh	India	Wicketkeeper	Uncapped	30	RR	LHB		1	1	RSPB
+52	8	UWK1	SDNV Prasad	India	Wicketkeeper	Uncapped	30		LHB		0	0	ACA
+53	8	UWK1	Siddharth Joon	India	Wicketkeeper	Uncapped	30		LHB		0	0	DDCA
+54	8	UWK1	Tejasvi Dahiya	India	Wicketkeeper	Uncapped	30	KKR	RHB	RIGHT ARM Off Spin	2	2	DDCA
+55	8	UWK1	Yash Dalal	India	Wicketkeeper	Uncapped	30		RHB		0	0	HCA
+56	9	UFA1	Abhilash Shetty	India	Bowler	Uncapped	30		LHB	LEFT ARM Fast	0	0	KSCA
+57	9	UFA1	Mohammed Izhar	India	Bowler	Uncapped	30		LHB	LEFT ARM Fast	0	0	BICA
+58	9	UFA1	Money Grewal	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	DDCA
+59	9	UFA1	Naman Tiwari	India	Bowler	Uncapped	30	LSG	LHB	LEFT ARM Fast	0	0	UPCA
+60	9	UFA1	Onkar Tarmale	India	Bowler	Uncapped	30	SRH	RHB	RIGHT ARM Fast	0	0	MCA
+61	9	UFA1	Pratyush Kumar	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	JSCA
+62	9	UFA1	Raj Limbani	India	Bowler	Uncapped	30		LHB	RIGHT ARM Fast	0	0	BCA
+63	9	UFA1	Satyanarayana Raju	India	Bowler	Uncapped	30		RHB	RIGHT ARM Medium Fast	2	0	ACA
+64	10	USP1	Badal Rawat	India	Bowler	Uncapped	30		RHB	LEFT ARM Unorthodox	0	0	CAP
+65	10	USP1	Balipaudi Yeswanth	India	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	ACA
+66	10	USP1	Gurdeep Singh Sodhi	India	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	VCA
+67	10	USP1	Kartik Chadha	India	Bowler	Uncapped	30		LHB	RIGHT ARM Leg Spin	0	0	PCA
+68	10	USP1	Kumar Kartikeya	India	Bowler	Uncapped	30		RHB	LEFT ARM Slow Orthodox	16	0	MPCA
+69	10	USP1	Mayank Markande	India	Bowler	Uncapped	30	MI	RHB	RIGHT ARM Leg Spin	40	3	PCA
+70	10	USP1	Satvik Deswal	India	Bowler	Uncapped	30	RCB	RHB	LEFT ARM Unorthodox	0	0	CAP
+71	10	USP1	Shivam Shukla	India	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	MPCA
+72	11	AL2	Dan Lawrence	England	All-rounder	Capped	200		RHB	RIGHT ARM Off Spin	0	0	
+73	11	AL2	James Coles	England	All-rounder	Capped	75		RHB	LEFT ARM Slow Orthodox	0	0	
+74	11	AL2	Keemo Paul	West Indies	All-rounder	Capped	150		RHB	RIGHT ARM Fast Medium	8	0	
+75	11	AL2	Michael Bracewell	New Zealand	All-rounder	Capped	200		LHB	RIGHT ARM Off Spin	5	0	
+76	11	AL2	Nikhil Chaudhary	Australia	All-rounder	Capped	100		RHB	RIGHT ARM Leg Spin	0	0	
+77	11	AL2	Tom Curran	England	All-rounder	Capped	200		RHB	RIGHT ARM Fast	13	0	
+78	11	AL2	Wiaan Mulder	South Africa	All-rounder	Capped	200		RHB	RIGHT ARM Medium Fast	1	0	
+79	11	AL2	Will Sutherland	Australia	All-rounder	Capped	75		RHB	RIGHT ARM Fast	0	0	
+80	12	FA2	Kuldeep Sen	India	Bowler	Capped	75	RR	RHB	RIGHT ARM Fast	12	0	MPCA
+81	12	FA2	Mahli Beardman	Australia	Bowler	Capped	200		RHB	RIGHT ARM Fast	0	0	
+82	12	FA2	Riley Meredith	Australia	Bowler	Capped	150		RHB	RIGHT ARM Fast	18	0	
+83	12	FA2	Shamar Joseph	West Indies	Bowler	Capped	75		LHB	RIGHT ARM Fast	1	0	
+84	12	FA2	Shivam Mavi	India	Bowler	Capped	75	SRH	RHB	RIGHT ARM Fast Medium	32	0	UPCA
+85	12	FA2	Sonny Baker	England	Bowler	Capped	200		RHB	RIGHT ARM Fast	0	0	
+86	12	FA2	Spencer Johnson	Australia	Bowler	Capped	200	CSK	LHB	LEFT ARM Fast	12	3	
+87	12	FA2	Umran Malik	India	Bowler	Capped	75	KKR	RHB	RIGHT ARM Fast	26	0	JKCA
+88	13	UBA2	Aaryavir Sehwhag	India	Batter	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	DDCA
+89	13	UBA2	Abhinav Manohar	India	Batter	Uncapped	30		RHB	RIGHT ARM Leg Spin	27	0	KSCA
+90	13	UBA2	Ashwin Hebbar	India	Batter	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	ACA
+91	13	UBA2	Atharva Taide	India	Batter	Uncapped	30		LHB	LEFT ARM Slow Orthodox	10	0	VCA
+92	13	UBA2	Balasubramaniam Sachin	India	Batter	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	TNCA
+93	13	UBA2	Kodimela Himateja	India	Batter	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	HYCA
+94	13	UBA2	Shikhar Mohan	India	Batter	Uncapped	30		LHB	LEFT ARM Slow Orthodox	0	0	JSCA
+95	13	UBA2	Vihaan Malhotra	India	Batter	Uncapped	30	RCB	LHB	RIGHT ARM Off Spin	0	0	PCA
+96	14	UAL2	Emanjot Singh Chahal	India	All-rounder	Uncapped	30	RR	RHB	LEFT ARM Slow Orthodox	0	0	PCA
+97	14	UAL2	Karan Lal	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	CAB
+98	14	UAL2	Mangesh Yadav	India	All-rounder	Uncapped	30	RCB	LHB	LEFT ARM Fast	0	0	MPCA
+99	14	UAL2	Md Kounain Quraishi	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	JSCA
+100	14	UAL2	Nachiket Bhute	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	VCA
+101	14	UAL2	Samant Jakhar	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	HCA
+102	14	UAL2	Sanvir Singh	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Fast	6	0	PCA
+103	14	UAL2	Yudhvir Singh	India	All-rounder	Uncapped	30	RR	RHB	RIGHT ARM Fast	9	0	JKCA
+104	15	UWK2	Andries Gous	USA	Wicketkeeper	Associate	50		RHB		0	0	
+105	15	UWK2	Aryan Juyal	India	Wicketkeeper	Uncapped	30		RHB		0	0	UPCA
+106	15	UWK2	Harvansh Pangalia	India	Wicketkeeper	Uncapped	30		LHB		0	0	SCA
+107	15	UWK2	Harvik Desai	India	Wicketkeeper	Uncapped	30		RHB		0	0	SCA
+108	15	UWK2	Kunal Chandela	India	Wicketkeeper	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	CAU
+109	15	UWK2	Kunal Singh Rathore	India	Wicketkeeper	Uncapped	30		LHB		1	0	RCA
+110	15	UWK2	Robin Minz	India	Wicketkeeper	Uncapped	30	MI	LHB		4	2	JSCA
+111	15	UWK2	Ruchit Ahir	India	Wicketkeeper	Uncapped	30	MI	RHB		0	0	SCA
+112	16	UFA2	Chetan Sakariya	India	Bowler	Uncapped	30		LHB	LEFT ARM Medium Fast	0	0	SCA
+113	16	UFA2	Harsh Raj	India	Bowler	Uncapped	30		RHB	LEFT ARM Fast	0	0	JSCA
+114	16	UFA2	Ishant Sharma	India	Bowler	Uncapped	50	GT	RHB	RIGHT ARM Fast	117	0	DDCA
+115	16	UFA2	M Nidheesh	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	KCA
+116	16	UFA2	Rishabh Rajput	India	Bowler	Uncapped	30		LHB	LEFT ARM Fast	0	0	UPCA
+117	16	UFA2	Safyan Patel	India	Bowler	Uncapped	30		RHB	LEFT ARM Medium Fast	0	0	BCA
+118	16	UFA2	Simarjeet Singh	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	DDCA
+119	16	UFA2	Vivek Shelar	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	MACA
+120	17	USP2	Amit Kumar	India	Bowler	Uncapped	30	SRH	RHB	RIGHT ARM Leg Spin	0	0	JSCA
+121	17	USP2	Jhathavedh Subramanyan	India	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	TNCA
+122	17	USP2	Karthik B Nair	India	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	KCA
+123	17	USP2	Mohit Rathee	India	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	HCA
+124	17	USP2	Rahul Bhutra	India	Bowler	Uncapped	30		LHB	RIGHT ARM Leg Spin	0	0	TNCA
+125	17	USP2	Rohan Bhutra	India	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	TNCA
+126	17	USP2	Vignesh Puthur	India	Bowler	Uncapped	30	RR	RHB	LEFT ARM Unorthodox	5	0	KCA
+127	17	USP2	Vishal Nishad	India	Bowler	Uncapped	30	PBKS	RHB	RIGHT ARM Leg Spin	0	0	UPCA
+128	18	AL3	Daniel Sams	Australia	All-rounder	Capped	150		RHB	LEFT ARM Fast	17	0	
+129	18	AL3	David Wiese	South Africa	All-rounder	Capped	150		RHB	RIGHT ARM Medium Fast	19	0	
+130	18	AL3	Matthew Forde	West Indies	All-rounder	Capped	125		RHB	RIGHT ARM Fast	0	0	
+131	18	AL3	Mohammad Nabi	Afghanistan	All-rounder	Capped	100		RHB	RIGHT ARM Off Spin	24	0	
+132	18	AL3	Nqobani Mokoena	South Africa	All-rounder	Capped	75		RHB	RIGHT ARM Fast	0	0	
+133	18	AL3	Roston Chase	West Indies	All-rounder	Capped	75		RHB	RIGHT ARM Off Spin	0	0	
+134	19	FA3	Adam Milne	New Zealand	Bowler	Capped	200	RR	RHB	RIGHT ARM Fast	11	1	
+135	19	FA3	Blessing Muzarabani	Zimbabwe	Bowler	Capped	75	KKR	RHB	RIGHT ARM Fast	2	2	
+136	19	FA3	Dilshan Madushanka	Sri Lanka	Bowler	Capped	75	SRH	RHB	LEFT ARM Fast	1	1	
+137	19	FA3	Fazalhaq Farooqi	Afghanistan	Bowler	Capped	200		RHB	LEFT ARM Fast Medium	12	0	
+138	19	FA3	Gerald Coetzee	South Africa	Bowler	Capped	200	SRH	RHB	RIGHT ARM Fast	14	0	
+139	19	FA3	Ottneil Baartman	South Africa	Bowler	Capped	100		RHB	RIGHT ARM Fast Medium	0	0	
+140	19	FA3	Umesh Yadav	India	Bowler	Capped	100		RHB	RIGHT ARM Fast Medium	148	0	PCA
+141	19	FA3	Will O'Rourke	New Zealand	Bowler	Capped	200		RHB	RIGHT ARM Fast	3	0	
+142	20	UBA3	Ajay Mandal	India	Batter	Uncapped	30	DC	LHB	LEFT ARM Unorthodox	0	0	CSCSCA
+143	20	UBA3	Aman Mokhade	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	VCA
+144	20	UBA3	Ankit Kumar	India	Batter	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	HCA
+145	20	UBA3	Anmolpreet Singh	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	PCA
+146	20	UBA3	Jay Jain	India	Batter	Uncapped	30		LHB	RIGHT ARM Leg Spin	0	0	MCA
+147	20	UBA3	Manan Vohra	India	Batter	Uncapped	30		RHB		56	0	UTCA
+148	20	UBA3	Paul Walter	England	Batter	Uncapped	50		LHB	LEFT ARM Medium Fast	0	0	
+149	20	UBA3	Rahul Kumar	India	Batter	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	PCA
+150	21	UAL3	Arjun Rajput	India	All-rounder	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	PCA
+151	21	UAL3	Ayush Vartak	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	MCA
+152	21	UAL3	Deepesh Devendran	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Fast	0	0	TNCA
+153	21	UAL3	Kartik Yadav	India	All-rounder	Uncapped	30		LHB	LEFT ARM Slow Orthodox	0	0	UPCA
+154	21	UAL3	Mohit Ulva	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	SCA
+155	21	UAL3	R S Ambrish	India	All-rounder	Uncapped	30		LHB	RIGHT ARM Medium Fast	0	0	TNCA
+156	21	UAL3	Tripuresh Singh	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	MPCA
+157	21	UAL3	Varun Bisht	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	VCA
+158	22	UWK3	Abhishek Pathak	India	Wicketkeeper	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	MPCA
+159	22	UWK3	Aditya Raval	India	Wicketkeeper	Uncapped	30		RHB		0	0	GCA
+160	22	UWK3	Ashish Siwach	India	Wicketkeeper	Uncapped	30		RHB		0	0	HCA
+161	22	UWK3	Atish SR	India	Wicketkeeper	Uncapped	30		LHB		0	0	TNCA
+162	22	UWK3	Dinesh Bana	India	Wicketkeeper	Uncapped	30		RHB		0	0	HCA
+163	22	UWK3	Hardik Tamore	India	Wicketkeeper	Uncapped	30		RHB		0	0	MCA
+164	22	UWK3	Rituraj Sharma	India	Wicketkeeper	Uncapped	30		LHB		0	0	UPCA
+165	22	UWK3	Tushar Raheja	India	Wicketkeeper	Uncapped	30		LHB		0	0	TNCA
+166	23	UFA3	Jakeem Pollard	West Indies	Bowler	Uncapped	40		LHB	LEFT ARM Fast	0	0	
+167	23	UFA3	KM Asif	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast Medium	7	0	KCA
+168	23	UFA3	Kuldip Yadav	India	Bowler	Uncapped	30	CSK	LHB	LEFT ARM Medium Fast	3	0	CAM
+169	23	UFA3	Navpreet Singh	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	PCA
+170	23	UFA3	Pranav Ragavendra	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	TNCA
+171	23	UFA3	Sahil Bhaskar	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	PCA
+172	23	UFA3	Sayan Ghosh	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast Medium	0	0	CAB
+173	23	UFA3	Tom Balkin	Australia	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	
+174	24	USP3	Aniket Rahal	India	Bowler	Uncapped	30		RHB	LEFT ARM Unorthodox	0	0	CAU
+175	24	USP3	Jassinder Singh	India	Bowler	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	PCA
+176	24	USP3	Jikku Bright	India	Bowler	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	KCA
+177	24	USP3	Jishan Adil	India	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	CAP
+178	24	USP3	Khairullah Nikmal	Afghanistan	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	
+179	24	USP3	Mayur Patel	India	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	MPCA
+180	24	USP3	Ramesh Kumar	India	Bowler	Uncapped	30		RHB	LEFT ARM Slow Orthodox	0	0	PCA
+181	24	USP3	Tejpreet Singh	India	Bowler	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	PCA
+182	25	AL4	Chris Green	Australia	All-rounder	Capped	75		RHB	RIGHT ARM Off Spin	1	0	
+183	25	AL4	Dunith Wellalage	Sri Lanka	All-rounder	Capped	100		LHB	LEFT ARM Slow Orthodox	0	0	
+184	25	AL4	Eathan Bosch	South Africa	All-rounder	Capped	75		RHB	RIGHT ARM Fast Medium	0	0	
+185	25	AL4	Jason Smith	South Africa	All-rounder	Capped	75		RHB	RIGHT ARM Medium Fast	0	0	
+186	25	AL4	Zak Foulkes	New Zealand	All-rounder	Capped	100	CSK	RHB	RIGHT ARM Fast Medium	0	0	
+187	26	FA4	Billy Stanlake	Australia	Bowler	Capped	125		LHB	RIGHT ARM Fast	6	0	
+188	26	FA4	Dushmantha Chameera	Sri Lanka	Bowler	Capped	100	DC	RHB	RIGHT ARM Fast	20	1	
+189	26	FA4	Kwena Maphaka	South Africa	Bowler	Capped	75	RR	LHB	LEFT ARM Fast	4	0	
+190	26	FA4	Lizaad Williams	South Africa	Bowler	Capped	75		LHB	RIGHT ARM Fast	2	0	
+191	26	FA4	Matthew Fisher	New Zealand	Bowler	Capped	100		RHB	RIGHT ARM Fast Medium	0	0	
+192	27	UBA4	Aarya Desai	India	Batter	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	GUCA
+193	27	UBA4	Adarsh Singh	India	Batter	Uncapped	30		RHB		0	0	UPCA
+194	27	UBA4	Danish Malewar	India	Batter	Uncapped	30	MI	RHB	RIGHT ARM Leg Spin	2	2	VCA
+195	27	UBA4	Parth Choudhary	India	Batter	Uncapped	30		RHB		0	0	MPCA
+196	27	UBA4	Rohan Kunnumal	India	Batter	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	KCA
+197	27	UBA4	Sachin Yadav	India	Batter	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	RCA
+198	27	UBA4	Salman Nizar	India	Batter	Uncapped	30		LHB		0	0	KCA
+199	27	UBA4	Yajas Sharma	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	DDCA
+200	28	UAL4	Aman Bhadoria	India	All-rounder	Uncapped	30		RHB	LEFT ARM Slow Orthodox	0	0	MPCA
+201	28	UAL4	Arjun Azad	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	UTCA
+202	28	UAL4	Aryaman Singh	India	All-rounder	Uncapped	30		RHB	LEFT ARM Slow Orthodox	0	0	HPCA
+203	28	UAL4	Maxwell Swaminathan	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	MCA
+204	28	UAL4	Pugazhendi Akash	India	All-rounder	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	CAP
+205	28	UAL4	Ritik Tada	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	MPCA
+206	28	UAL4	Sunny Sandhu	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	TNCA
+207	28	UAL4	Yash Kadam	India	All-rounder	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	VCA
+208	29	UFA4	Anshuman Hooda	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	DDCA
+209	29	UFA4	Arbind Rai	India	Bowler	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	KSCA
+210	29	UFA4	Atif Mushtaq	India	Bowler	Uncapped	30		LHB	RIGHT ARM Fast	0	0	JKCA
+211	29	UFA4	Ishant Bhardwaj	India	Bowler	Uncapped	30		RHB	LEFT ARM Fast	0	0	HCA
+212	29	UFA4	JJ Basson	South Africa	Bowler	Uncapped	30		LHB	LEFT ARM Fast	0	0	
+213	29	UFA4	Rakshan Readdi	India	Bowler	Uncapped	30		LHB	RIGHT ARM Fast	0	0	HYCA
+214	29	UFA4	Vidwath Kaverappa	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast Medium	1	0	KSCA
+215	29	UFA4	Vijay Kumar	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	UPCA
+216	30	FA5	Blair Tickner	New Zealand	Bowler	Capped	100		RHB	RIGHT ARM Fast Medium	0	0	
+217	30	FA5	Jayden Seales	West Indies	Bowler	Capped	150		LHB	RIGHT ARM Fast Medium	0	0	
+218	30	FA5	Matthew Potts	England	Bowler	Capped	75		RHB	RIGHT ARM Fast Medium	0	0	
+219	30	FA5	Reece Topley	England	Bowler	Capped	75		RHB	LEFT ARM Fast	6	0	
+220	30	FA5	Richard Gleeson	England	Bowler	Capped	150	RCB	RHB	RIGHT ARM Fast	3	0	
+221	31	UBA5	Anirudh Singh	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	RCA
+222	31	UBA5	Anmol Sharma	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	DDCA
+223	31	UBA5	Matthew de Villiers	South Africa	Batter	Uncapped	30				0	0	
+224	31	UBA5	Musaif Ajaz	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	JKCA
+225	31	UBA5	Rahul Raj Namala	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	CAU
+226	32	UAL5	Atharva Ankolekar	India	All-rounder	Uncapped	30	MI	LHB	LEFT ARM Slow Orthodox	0	0	MCA
+227	32	UAL5	Daksh Kamra	India	All-rounder	Uncapped	30	KKR	RHB	RIGHT ARM Leg Spin	0	0	HCA
+228	32	UAL5	Dev Lakra	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	DDCA
+229	32	UAL5	Eden Apple Tom	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Fast	0	0	KCA
+230	32	UAL5	Jordan Thompson	England	All-rounder	Uncapped	50		LHB	RIGHT ARM Fast Medium	0	0	
+231	32	UAL5	Madhav Singh Pathania	India	All-rounder	Uncapped	30		LHB	LEFT ARM Slow Orthodox	0	0	PCA
+232	32	UAL5	Sairaj Patil	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	MCA
+233	32	UAL5	Swapnil Singh	India	All-rounder	Uncapped	30	RCB	RHB	LEFT ARM Slow Orthodox	14	0	TNCA
+234	33	UFA5	Divansh Rawat	India	Bowler	Uncapped	50		RHB	RIGHT ARM Fast	0	0	DDCA
+235	33	UFA5	Ganesh Suthar	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast Medium	0	0	HCA
+236	33	UFA5	Jitender Rana	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	HPCA
+237	33	UFA5	Lalit Yadav	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	OCA
+238	33	UFA5	Manit Jasrotia	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast Medium	0	0	JKCA
+239	33	UFA5	Parush Mandal	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	MPCA
+240	34	UBA6	Dheeraj Kumar	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	ACA
+241	34	UBA6	S Sooraj Varma	India	Batter	Uncapped	30		RHB		0	0	ACA
+242	34	UBA6	Shubham Khajuria	India	Batter	Uncapped	30			RIGHT ARM Off Spin	0	0	JKCA
+243	34	UBA6	Sumeir Zaveri	India	Batter	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	MCA
+244	34	UBA6	Yash Bhatia	India	Batter	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	DDCA
+245	35	UAL6	Aman Khan	India	All-rounder	Uncapped	30	CSK	RHB	RIGHT ARM Medium Fast	12	0	CAP
+246	35	UAL6	Atit Sheth	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	BCA
+247	35	UAL6	Chiragvir Dhindsa	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	UTCA
+248	35	UAL6	Hrithik Shokeen	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Off Spin	13	0	DDCA
+249	35	UAL6	Mayank Rawat	India	All-rounder	Uncapped	30	MI	RHB	RIGHT ARM Off Spin	1	1	DDCA
+250	35	UAL6	Praveen Dubey	India	All-rounder	Uncapped	30	PBKS	RHB	RIGHT ARM Leg Spin	5	0	KSCA
+251	35	UAL6	Tanush Kotian	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Off Spin	1	0	MCA
+252	35	UAL6	Yuvraj Chaudhary	India	All-rounder	Uncapped	30		LHB	LEFT ARM Slow Orthodox	0	0	CAU
+253	36	UFA6	Ajay Yadav	India	Bowler	Uncapped	30		LHB	RIGHT ARM Fast	0	0	DDCA
+254	36	UFA6	Gideon Peters	South Africa	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	
+255	36	UFA6	Harsh Tanna	India	Bowler	Uncapped	30		LHB	LEFT ARM Fast	0	0	MCA
+256	36	UFA6	Irfan Umair	India	Bowler	Uncapped	30		LHB	LEFT ARM Medium Fast	0	0	MCA
+257	36	UFA6	Sayed Irfan Aftab	India	Bowler	Uncapped	30		RHB	RIGHT ARM Fast	0	0	CAB
+258	36	UFA6	Sunil Kumar	India	Bowler	Uncapped	30		RHB	LEFT ARM Medium Fast	0	0	JKCA
+259	37	UAL7	Divyansh Joshi	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Fast Medium	0	0	UPCA
+260	37	UAL7	Kartik Siddhu	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	UPCA
+261	37	UAL7	R Rajkumar	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	TNCA
+262	37	UAL7	Rajandeep Singh	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	JSCA
+263	37	UAL7	Sammar Gajjar	India	All-rounder	Uncapped	30		RHB	LEFT ARM Slow Orthodox	0	0	SCA
+264	37	UAL7	Shubhang Hegde	India	All-rounder	Uncapped	30		LHB	LEFT ARM Slow Orthodox	0	0	KSCA
+265	37	UAL7	Vanshaj Sharma	India	All-rounder	Uncapped	30		LHB	LEFT ARM Slow Orthodox	0	0	JKCA
+266	37	UAL7	Yash Dabas	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	DDCA
+267	38	UAL8	Amshi de Silva	USA	All-rounder	Associate	40		RHB	RIGHT ARM Fast	0	0	
+268	38	UAL8	Aryan Pandey	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	MPCA
+269	38	UAL8	Ashwanth Valthapa	India	All-rounder	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	TNCA
+270	38	UAL8	Harsh Tyagi	India	All-rounder	Uncapped	30		LHB	LEFT ARM Slow Orthodox	0	0	DDCA
+271	38	UAL8	Luck yraj Vaghela	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	SCA
+272	38	UAL8	Mopada Ravikiran	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	ACA
+273	38	UAL8	Rohit Kumar	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Fast	0	0	CAB
+274	38	UAL8	Yash Rathod	India	All-rounder	Uncapped	30		LHB	RIGHT ARM Leg Spin	0	0	VCA
+275	39	UAL9	Ankit Dabas	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	DDCA
+276	39	UAL9	Irfan ul-Haq	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	CAP
+277	39	UAL9	Jitender Pal	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Off Spin	0	0	CAU
+278	39	UAL9	Jonty Sidhu	India	All-rounder	Uncapped	30		LHB	RIGHT ARM Off Spin	0	0	DDCA
+279	39	UAL9	Pavan Shankar	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Leg Spin	0	0	CAP
+280	39	UAL9	Rohan Rana	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Medium Fast	0	0	DDCA
+281	39	UAL9	Siddhant Bansal	India	All-rounder	Uncapped	30		RHB	LEFT ARM Unorthodox	0	0	DDCA
+282	39	UAL9	Sumit Sharma	India	All-rounder	Uncapped	30		RHB	RIGHT ARM Fast	0	0	PCA

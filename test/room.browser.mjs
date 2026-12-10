@@ -1,0 +1,97 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import { chromium } from 'playwright';
+import { makeServer } from '../server/index.mjs';
+
+async function awaitText(page, text) {
+  await page.getByText(text, { exact: true }).first().waitFor();
+}
+
+test('two browsers share a sale, resume their seats and get the same tournament champion', { timeout: 55_000 }, async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'auctionhub-browser-'));
+  const database = join(directory, 'rooms.sqlite');
+  let app = makeServer({ database });
+  await once(app.server.listen(0, '127.0.0.1'), 'listening');
+  const port = app.server.address().port;
+  const base = 'http://127.0.0.1:' + port;
+  t.after(async () => {
+    await app.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const host = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  const guest = await browser.newPage({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
+  const runtimeErrors = [];
+  for (const page of [host, guest]) {
+    page.setDefaultTimeout(9_000);
+    page.on('pageerror', (error) => runtimeErrors.push(error.message));
+  }
+  await host.goto(base);
+  const capture = process.env.AUCTIONHUB_TEST_SCREENSHOTS;
+  if (capture) {
+    await mkdir(capture, { recursive: true });
+    await host.screenshot({ path: join(capture, 'home.png') });
+  }
+  await host.getByLabel('Display name').fill('Auctioneer');
+  await host.getByRole('button', { name: /2027 Mini/ }).click();
+  await host.getByRole('button', { name: 'Mumbai Indians', exact: true }).click();
+  await host.getByRole('button', { name: 'Gujarat Titans', exact: true }).click();
+  await host.getByRole('button', { name: 'Auction timings' }).click();
+  await host.getByLabel('Timed auction').uncheck();
+  await host.getByRole('button', { name: 'Create auction room' }).click();
+  await host.getByRole('heading', { name: 'IPL 2027 Mini' }).waitFor();
+
+  await guest.goto(host.url());
+  await guest.getByLabel('Display name').fill('Guest manager');
+  await guest.getByRole('button', { name: 'Join auction room' }).click();
+  await guest.getByRole('heading', { name: 'IPL 2027 Mini' }).waitFor();
+  await host.getByRole('button', { name: 'Claim', exact: true }).first().click();
+  await host.getByRole('button', { name: 'Yours', exact: true }).waitFor();
+  await guest.getByRole('button', { name: 'Claim', exact: true }).click();
+
+  await host.getByRole('button', { name: 'Start auction' }).click();
+  await guest.getByRole('button', { name: /^Bid ₹/ }).waitFor();
+  const bidLabel = await guest.getByRole('button', { name: /^Bid ₹/ }).textContent();
+  assert.match(bidLabel, /₹/);
+  await guest.getByRole('button', { name: /^Bid ₹/ }).click();
+  await host.locator('.lead-label').filter({ hasText: 'Leading · Gujarat Titans' }).waitFor();
+  await guest.getByRole('button', { name: 'You lead' }).waitFor();
+  if (capture) {
+    await host.screenshot({ path: join(capture, 'live-desktop.png'), fullPage: true });
+    await guest.screenshot({ path: join(capture, 'live-mobile.png'), fullPage: true });
+  }
+  assert.equal(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await host.getByRole('button', { name: 'Close bidding' }).click();
+  await guest.getByRole('heading', { name: /auction ledger/i }).waitFor();
+  await awaitText(guest, 'SOLD');
+  const savedUrl = host.url();
+  const credentials = await host.evaluate(() => JSON.parse(sessionStorage.getItem('auctionhub-session')));
+
+  await app.close();
+  app = makeServer({ database });
+  await once(app.server.listen(port, '127.0.0.1'), 'listening');
+  await host.goto(savedUrl);
+  await awaitText(host, 'SOLD');
+  const recovered = await host.request.get(base + '/api/rooms/' + credentials.code, {
+    headers: { Authorization: 'Bearer ' + credentials.token },
+  });
+  assert.equal(recovered.status(), 200);
+  const { results } = await recovered.json();
+  assert.equal(results[0].teamId, 'GT');
+
+  await host.getByRole('button', { name: 'Finish auction' }).click();
+  await host.getByRole('button', { name: 'Simulate tournament' }).click();
+  await awaitText(host, '2,000 seasons');
+  await awaitText(guest, '2,000 seasons');
+  assert.equal(await guest.locator('.trophy-result').innerText(), await host.locator('.trophy-result').innerText());
+  assert.deepEqual(runtimeErrors, []);
+});

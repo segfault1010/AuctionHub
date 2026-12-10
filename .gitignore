@@ -1,0 +1,6 @@
+node_modules/
+dist/
+var/
+.env*
+__pycache__/
+.playwright/
