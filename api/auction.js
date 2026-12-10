@@ -1,4 +1,4 @@
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob';
+import { BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
 import { randomBytes } from 'node:crypto';
 import { catalogAsOf, catalogSources, catalogVersion, players, teams } from '../data/catalog.mjs';
 import { applyCommand, createRoom, defaultSettings, tick } from '../server/auction.mjs';
@@ -12,9 +12,17 @@ const heartbeatMs = 9_000;
 const catalog = { players, teams };
 
 async function readRoom(code) {
-  const blob = await get(pathFor(code), { access, useCache: false });
+  const pathname = pathFor(code);
+  let metadata;
+  try {
+    metadata = await head(pathname);
+  } catch (error) {
+    if (error.name === 'BlobNotFoundError') throw new RequestError(404, 'Room code not found.');
+    throw error;
+  }
+  const blob = await get(pathname, { access, useCache: false });
   if (!blob || blob.statusCode !== 200) throw new RequestError(404, 'Room code not found.');
-  return { record: await new Response(blob.stream).json(), etag: blob.blob.etag };
+  return { record: await new Response(blob.stream).json(), etag: metadata.etag };
 }
 
 async function writeRoom(record, etag) {
