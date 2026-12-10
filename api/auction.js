@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { catalogAsOf, catalogSources, catalogVersion, players, teams } from '../data/catalog.mjs';
 import { applyCommand, createRoom, defaultSettings, tick } from '../server/auction.mjs';
-import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, simulationCommand } from '../server/room-service.mjs';
+import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, simulationCommand, withRoomDeadline } from '../server/room-service.mjs';
 import { simulate, suggestLineup } from '../server/simulation.mjs';
 
 const access = 'private';
@@ -202,12 +202,5 @@ async function handle(request, response, abortSignal) {
 
 export default async function handler(request, response) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
-  const abortSignal = AbortSignal.timeout(12_000);
-  try {
-    await handle(request, response, abortSignal);
-  } catch (error) {
-    if (abortSignal.aborted) return json(response, 503, { error: 'The room store took too long to respond. Reconnecting…' });
-    if (!error.status) console.error(error);
-    json(response, error.status ?? 500, { error: error.status ? error.message : 'The hosted room service is temporarily unavailable.' });
-  }
+  await withRoomDeadline(response, (abortSignal) => handle(request, response, abortSignal));
 }

@@ -12,8 +12,30 @@ export class RequestError extends Error {
 }
 
 export function json(response, status, value) {
+  if (response.writableEnded || response.destroyed) return;
   response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   response.end(JSON.stringify(value));
+}
+
+export async function withRoomDeadline(response, work, milliseconds = 12_000) {
+  const controller = new AbortController();
+  let timer;
+  const deadline = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      json(response, 503, { error: 'The room store took too long to respond. Reconnecting…' });
+      resolve();
+    }, milliseconds);
+  });
+  try {
+    await Promise.race([deadline, Promise.resolve().then(() => work(controller.signal))]);
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    if (!error.status) console.error(error);
+    json(response, error.status ?? 500, { error: error.status ? error.message : 'The hosted room service is temporarily unavailable.' });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function readJson(request) {
