@@ -9,6 +9,8 @@ The snapshot is dated 10 December 2026. It includes the 282 rows in the 3 Decemb
 
 Role, country, and capped status for the fantasy-only rows use curated values. Team colors are app accent colors.
 
+Fantasy Mega follows the [published IPL 2025 Mega Auction set order](https://documents.iplt20.com/bcci/documents/1731674068078_TATA%20IPL%202025-%20Auction%20List%20-15.11.24.pdf). Two marquee sets come first, followed by repeating rounds of capped and uncapped role groups. The game builds those groups from its own snapshot, so the players and group sizes vary. The host can adjust upcoming sets in either format.
+
 ## Player statistics
 
 [Cricsheet](https://cricsheet.org/) supplies IPL, domestic and international T20 ball-by-ball data under the [Open Data Commons Attribution License](https://cricsheet.org/licensing/). [Archive coverage](https://cricsheet.org/coverage/) varies by competition and year. Career figures aggregate available IPL games or covered domestic T20 games. The player card also shows verified List A, first-class and T20I records when covered. T20 form uses available games in the 365 days up to the snapshot date. Each aggregate records its observed dates and competitions. The mini shortlist separately publishes career and prior-season IPL appearance totals. Some shortlisters have no verified match record in these archives. The simulator uses its role baseline when it lacks usable T20 data.

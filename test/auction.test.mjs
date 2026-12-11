@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyCommand, createRoom, tick } from '../server/auction.mjs'
+import { applyCommand, createRoom, tick, upcomingAuctionSets } from '../server/auction.mjs'
 
 const crore = 10_000_000
 const lakh = 100_000
@@ -158,6 +158,68 @@ test('mini starts with published squads, skips RTM, and rejects an overseas bid 
   lot('hyderabad', 'bid', { amount: 2 * crore })
   lot('host', 'close')
   assert.equal(room.lot.stage, 'sold')
+})
+
+test('the host changes the upcoming set order without touching the active lot or recalling skipped players early', () => {
+  const extra = [
+    player('batter', { set: 'BA1', setNumber: 0 }),
+    player('all-rounder', { set: 'AL1', setNumber: 2 }),
+    player('keeper-one', { set: 'WK1', setNumber: 3, lot: 1 }),
+    player('keeper-two', { set: 'WK1', setNumber: 3, lot: 2 }),
+    player('spinner', { set: 'SP1', setNumber: 4 }),
+  ]
+  const { room, act, lot } = fixture({ mode: 'mini', timed: true, extra })
+  const plan = () => upcomingAuctionSets(room).filter(set => !set.skipped).map(set => set.name)
+  assert.deepEqual(plan(), ['BA1', 'FA1', 'AL1', 'WK1', 'SP1'])
+  assert.throws(() => act('punjab', 'editSetPlan', { set: 'WK1', action: 'next' }), /Only the host/)
+  act('host', 'editSetPlan', { set: 'BA1', action: 'skip' })
+  act('host', 'editSetPlan', { set: 'WK1', action: 'next' })
+  act('host', 'start')
+  assert.equal(room.lot.playerId, 'keeper-one')
+  lot('hyderabad', 'bid', { amount: crore }, 1000)
+  const inProgress = structuredClone(room.lot)
+  act('host', 'editSetPlan', { set: 'WK1', action: 'skip' }, 1500)
+  act('host', 'editSetPlan', { set: 'SP1', action: 'up' }, 1500)
+  act('host', 'editSetPlan', { set: 'FA1', action: 'down' }, 1500)
+  assert.deepEqual(plan(), ['SP1', 'FA1', 'AL1'])
+  assert.deepEqual(room.lot, inProgress)
+  assert.equal(room.deadline, inProgress.deadline)
+  assert.throws(() => act('host', 'editSetPlan', { set: 'SP1', action: 'call' }, 1500), /Finish the current lot/)
+  assert.throws(() => act('host', 'editSetPlan', { set: 'BA1', action: 'next' }, 1500), /Restore/)
+  assert.throws(() => act('host', 'editSetPlan', { set: 'FA1', action: 'invalid' }, 1500), /valid position/)
+  lot('host', 'close', {}, 2000)
+  assert.equal(tick(room, room.deadline), true)
+  assert.equal(room.lot.playerId, 'spinner')
+  lot('host', 'close', {}, 7100)
+  act('host', 'pause', {}, 7200)
+  act('host', 'editSetPlan', { set: 'BA1', action: 'restore' }, 7200)
+  act('host', 'resume', {}, 7300)
+  assert.equal(tick(room, room.deadline), true)
+  assert.equal(room.lot.playerId, 'batter')
+  lot('host', 'close', {}, 12300)
+  act('host', 'accelerate', {}, 12400)
+  assert.ok(room.nominationPool.includes('keeper-two'))
+  assert.ok(!room.nominationPool.includes('keeper-one'))
+  assert.throws(() => act('host', 'editSetPlan', { set: 'WK1', action: 'restore' }, 12400), /still to be called/)
+})
+
+test('the fantasy default alternates capped and uncapped role groups before starting the next round', () => {
+  const extra = []
+  for (const capped of [true, false]) {
+    for (const role of ['Batter', 'All-rounder', 'Wicketkeeper']) {
+      for (let index = 0; index < 9; index += 1) {
+        extra.push(player(`${capped}-${role}-${index}`, { role, capped, iplMatches: 0 }))
+      }
+    }
+  }
+  const { room } = fixture({ extra })
+  const names = upcomingAuctionSets(room).map(set => set.name)
+  assert.deepEqual(names.slice(0, 2), ['Marquee 1', 'Marquee 2'])
+  for (const role of ['batter', 'all-rounder', 'wicketkeeper']) {
+    assert.ok(names.indexOf('Capped ' + role + ' 1') < names.indexOf('Uncapped ' + role + ' 1'))
+    assert.ok(names.indexOf('Uncapped ' + role + ' 1') < names.indexOf('Capped batter 2'))
+  }
+  assert.equal(new Set(room.sets.map(entry => entry.playerId)).size, room.sets.length)
 })
 
 test('the purse-exhaustion tiebreak charges the sealed premium separately', () => {

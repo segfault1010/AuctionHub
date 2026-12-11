@@ -73,8 +73,24 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await host.getByRole('button', { name: 'Yours', exact: true }).waitFor();
   await guest.getByRole('button', { name: 'Claim', exact: true }).click();
 
+  await host.getByText('Auction sets', { exact: true }).click();
+  const setPicker = host.getByLabel('Choose a set');
+  await setPicker.selectOption('BA1');
+  await host.getByRole('button', { name: 'Move down', exact: true }).click();
+  await awaitText(host, 'Next · AL1');
+  await host.getByRole('button', { name: 'Move up', exact: true }).click();
+  await awaitText(host, 'Next · BA1');
+  await host.getByRole('button', { name: 'Skip set', exact: true }).click();
+  await awaitText(host, 'Next · AL1');
+  await host.getByRole('button', { name: 'Restore set', exact: true }).click();
+  await awaitText(host, 'Next · BA1');
+  await setPicker.selectOption('AL1');
+  await host.getByRole('button', { name: 'Make next', exact: true }).click();
+  await awaitText(host, 'Next · AL1');
   await host.getByRole('button', { name: 'Start auction' }).click();
   await guest.getByRole('button', { name: /^Bid ₹/ }).waitFor();
+  assert.match(await guest.locator('.stage-top').innerText(), /AL1/);
+  assert.equal(await guest.getByText('Auction sets', { exact: true }).count(), 0);
   const purchases = guest.getByRole('region', { name: 'Gujarat Titans purchases' });
   await purchases.getByText('No players bought yet.', { exact: true }).waitFor();
   const playerName = await guest.locator('.stage h2').innerText();
@@ -116,6 +132,14 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await host.getByRole('region', { name: 'Gujarat Titans purchases' })
     .getByRole('listitem').filter({ hasText: playerName }).waitFor();
 
+  await host.getByText('Auction sets', { exact: true }).click();
+  await awaitText(host, 'Next · AL1');
+  await setPicker.selectOption('BA1');
+  await host.getByRole('button', { name: 'Call this set', exact: true }).click();
+  await guest.getByRole('button', { name: /^Bid ₹/ }).waitFor();
+  assert.match(await guest.locator('.stage-top').innerText(), /BA1/);
+  await host.getByRole('button', { name: 'Close bidding' }).click();
+  await awaitText(guest, 'UNSOLD');
   await host.getByRole('button', { name: 'Finish auction' }).click();
   await host.getByRole('button', { name: 'Simulate tournament' }).click();
   await awaitText(host, '2,000 seasons');

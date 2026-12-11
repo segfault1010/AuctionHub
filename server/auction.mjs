@@ -62,25 +62,25 @@ function buildSets(players, mode) {
   const available = [...players].sort((a, b) => marqueeRank(b) - marqueeRank(a) || a.name.localeCompare(b.name))
   const marquee = available.filter(player => player.capped).slice(0, 12)
   const marqueeIds = new Set(marquee.map(player => player.id))
-  const main = []
-  const later = []
+  const rounds = []
   for (const capped of [true, false]) {
     for (const role of roleOrder) {
       const group = available.filter(player =>
         !marqueeIds.has(player.id) && Boolean(player.capped) === capped && megaRole(player) === role)
       const label = (capped ? 'Capped ' : 'Uncapped ') + role.toLowerCase()
       for (let index = 0; index < group.length; index += 8) {
-        const set = label + ' ' + (Math.floor(index / 8) + 1)
-        const target = index === 0 ? main : later
-        target.push(...group.slice(index, index + 8).map(player => ({ playerId: player.id, set })))
+        const round = Math.floor(index / 8)
+        const set = label + ' ' + (round + 1)
+        const entries = rounds[round] ??= []
+        entries.push(...group.slice(index, index + 8).map(player => ({ playerId: player.id, set })))
       }
     }
   }
-  const covered = new Set([...marqueeIds, ...main.map(entry => entry.playerId), ...later.map(entry => entry.playerId)])
+  const ordered = rounds.flat()
+  const covered = new Set([...marqueeIds, ...ordered.map(entry => entry.playerId)])
   return [
     ...marquee.map((player, index) => ({ playerId: player.id, set: index < 6 ? 'Marquee 1' : 'Marquee 2' })),
-    ...main,
-    ...later,
+    ...ordered,
     ...available.filter(player => !covered.has(player.id)).map(player => ({ playerId: player.id, set: 'Other players' })),
   ]
 }
@@ -211,6 +211,68 @@ function orderedAvailable(room) {
   return room.sets.filter(entry => remaining.has(entry.playerId)).map(entry => entry.playerId)
 }
 
+function setOrder(room) {
+  return room.setOrder ?? [...new Set(room.sets.map(entry => entry.set))]
+}
+
+function regularSetGroups(room) {
+  const available = new Set(room.pool)
+  if (room.phase === 'lobby') {
+    for (const team of room.teams) for (const id of team.roster) available.delete(id)
+  }
+  if (room.lot) available.delete(room.lot.playerId)
+  for (const sale of room.results) available.delete(sale.playerId)
+
+  const skipped = new Set(room.skippedSets)
+  const groups = new Map(setOrder(room).map(name => [name, { name, playerIds: [], skipped: skipped.has(name) }]))
+  for (const { set, playerId } of room.sets) {
+    if (available.has(playerId)) groups.get(set).playerIds.push(playerId)
+  }
+  return [...groups.values()].filter(group => group.playerIds.length)
+}
+
+export function upcomingAuctionSets(room) {
+  if ((room.phase !== 'lobby' && room.phase !== 'live') || room.accelerated
+    || (room.mode === 'mega' && room.lotCounter >= REGULAR_MEGA_LOTS)
+    || room.teams.every(team => team.roster.length === MAX_SQUAD)) return []
+  return regularSetGroups(room).map(({ name, playerIds, skipped }) => ({ name, count: playerIds.length, skipped }))
+}
+
+function regularQueue(room) {
+  return regularSetGroups(room).filter(group => !group.skipped).flatMap(group => group.playerIds)
+}
+
+function editSetPlan(room, command, now) {
+  const sets = upcomingAuctionSets(room)
+  const selected = sets.find(set => set.name === command.set)
+  requireRule(selected, 'Choose a set with players still to be called')
+
+  if (command.action === 'skip' || command.action === 'restore') {
+    const skipped = new Set(room.skippedSets)
+    if (command.action === 'skip') skipped.add(selected.name)
+    else skipped.delete(selected.name)
+    room.skippedSets = [...skipped]
+  } else {
+    requireRule(!selected.skipped, 'Restore the set before moving it')
+    if (command.action === 'call') {
+      requireRule(room.phase === 'live' && !room.paused && settled(room), 'Finish the current lot before calling a set')
+    }
+    const pending = sets.filter(set => !set.skipped)
+    const index = pending.indexOf(selected)
+    const target = command.action === 'next' || command.action === 'call' ? pending[0]
+      : command.action === 'up' ? pending[index - 1]
+      : command.action === 'down' ? pending[index + 1] : undefined
+    requireRule(target, 'Choose a valid position for this set')
+    if (target !== selected) {
+      const order = setOrder(room).filter(name => name !== selected.name)
+      order.splice(order.indexOf(target.name) + Number(command.action === 'down'), 0, selected.name)
+      room.setOrder = order
+    }
+  }
+  if (room.phase === 'live') room.queue = regularQueue(room)
+  if (command.action === 'call') draw(room, now)
+}
+
 function nominations(room) {
   room.phase = 'nominations'
   room.accelerated = true
@@ -226,7 +288,7 @@ function draw(room, now) {
     setDeadline(room, null)
     return
   }
-  if ((!room.accelerated && room.mode === 'mega' && room.lotCounter === REGULAR_MEGA_LOTS) || !room.queue.length) {
+  if ((!room.accelerated && room.mode === 'mega' && room.lotCounter >= REGULAR_MEGA_LOTS) || !room.queue.length) {
     if (room.pool.length) nominations(room)
     else setDeadline(room, null)
     return
@@ -460,10 +522,11 @@ function resume(room, now) {
 function start(room, now) {
   requireRule(room.phase === 'lobby', 'The room has already started')
   requireRule(room.teams.every(team => team.managerId), 'Every active franchise needs a manager')
+  const queue = regularQueue(room)
+  requireRule(queue.length > 0, 'Restore a skipped set or choose a room with available players')
   const contracted = new Set(room.teams.flatMap(team => team.roster))
   room.pool = room.pool.filter(id => !contracted.has(id))
-  room.queue = orderedAvailable(room)
-  requireRule(room.queue.length > 0, 'There are no players to auction')
+  room.queue = queue
   room.phase = 'live'
   draw(room, now)
 }
@@ -503,7 +566,7 @@ export function applyCommand(room, actorId, command, now = Date.now()) {
   const host = actorId === room.hostId
   const team = room.teams.find(entry => entry.managerId === actorId)
   const lot = room.lot
-  const controlTypes = ['pause', 'resume', 'settings', 'handover', 'extend']
+  const controlTypes = ['pause', 'resume', 'settings', 'handover', 'extend', 'editSetPlan']
   requireRule(!room.paused || controlTypes.includes(type), 'The host has paused the auction')
   requireRule(room.deadline === null || now < room.deadline || controlTypes.includes(type),
     'The timer has expired. Review the updated room')
@@ -531,6 +594,7 @@ export function applyCommand(room, actorId, command, now = Date.now()) {
     switch (type) {
       case 'start': start(room, now); break
       case 'draw': draw(room, now); break
+      case 'editSetPlan': editSetPlan(room, command, now); break
       case 'close':
         requireCurrentLot(lot, command)
         closeStage(room, now)

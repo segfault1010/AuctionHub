@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { upcomingAuctionSets } from './auction.mjs';
 import { suggestLineup, validateLineup } from './simulation.mjs';
 
 export const inviteAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -82,7 +83,7 @@ export function newMember(name) {
 }
 
 export function roomView(record, actorId, connectedIds) {
-  const { players: _players, sets: _sets, queue: _queue, ...publicState } = record.room;
+  const { players: _players, sets: _sets, queue: _queue, setOrder: _order, skippedSets: _skipped, ...publicState } = record.room;
   const state = structuredClone(publicState);
   const live = state.lot;
   if (live?.sealedOffers) {
@@ -98,6 +99,7 @@ export function roomView(record, actorId, connectedIds) {
     ...state, sequence: record.sequence, serverNow: Date.now(),
     catalogVersion: record.dataVersion, catalogAsOf: record.dataAsOf,
     me: actorId,
+    ...(actorId === state.hostId ? { upcomingSets: upcomingAuctionSets(record.room) } : {}),
     members: record.members.map(({ id, name }) => ({ id, name, connected: connectedIds.has(id) })),
     hostOnline, standbyHostId: record.standbyHostId,
     simulation: record.simulation,

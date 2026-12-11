@@ -32,6 +32,7 @@ export type Room = {
   catalogAsOf: string; settings: Settings; teams: Squad[]; members: Member[]; lot: Lot | null;
   results: Sale[]; deadline: number | null; paused: boolean; pausedRemainingMs: number | null;
   pool: string[]; nominationPool: string[]; nominations: Record<string, string[]>;
+  upcomingSets?: { name: string; count: number; skipped: boolean }[];
   simulation?: Simulation; lineups: Record<string, Lineup>;
 };
 export type Catalog = { teams: Franchise[]; catalogAsOf: string; defaultSettings: Settings };
