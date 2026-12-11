@@ -6,7 +6,7 @@ import { applyCommand, createRoom, defaultSettings, tick } from '../server/aucti
 import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, withRoomDeadline } from '../server/room-service.mjs';
 import { simulate, suggestLineup } from '../server/simulation.mjs';
 import { mergePresence, presenceTiming, readPresence, updatePresence } from '../server/hosted-presence.mjs';
-import { isRedisRoom, readRedisRoom, redisConfigured, writeRedisRoom } from '../server/hosted-redis.mjs';
+import { isSupabaseRoom, readSupabaseRoom, supabaseConfigured, writeSupabaseRoom } from '../server/hosted-supabase.mjs';
 
 const access = 'private';
 const pathFor = (code) => `auctionhub/rooms/${code}.json`;
@@ -15,8 +15,8 @@ const pollSnapshots = new Map();
 
 async function readRoom(code, abortSignal, revalidate = false) {
   const cached = revalidate ? pollSnapshots.get(code) : undefined;
-  const state = isRedisRoom(code)
-    ? await readRedisRoom(code, abortSignal, cached)
+  const state = isSupabaseRoom(code)
+    ? await readSupabaseRoom(code, abortSignal, cached)
     : await readBlobRoom(code, abortSignal, cached);
   if (revalidate && state.etag && state.etag !== cached?.etag && !abortSignal.aborted) {
     pollSnapshots.delete(code);
@@ -63,7 +63,7 @@ async function readPollRoom(code, parentSignal) {
 
 async function writeRoom(record, abortSignal, etag) {
   abortSignal.throwIfAborted();
-  if (isRedisRoom(record.room.code)) return writeRedisRoom(record, abortSignal, etag);
+  if (isSupabaseRoom(record.room.code)) return writeSupabaseRoom(record, abortSignal, etag);
   await put(pathFor(record.room.code), gzipSync(JSON.stringify(record)), {
     access, contentType: 'application/gzip', addRandomSuffix: false, abortSignal,
     ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}),
@@ -134,7 +134,7 @@ async function handle(request, response, abortSignal, route) {
     const now = Date.now();
     for (let attempt = 0; attempt < 5; attempt += 1) {
       const randomCode = Array.from(randomBytes(6), (byte) => inviteAlphabet[byte & 31]).join('');
-      const code = redisConfigured() ? 'R' + randomCode : randomCode;
+      const code = supabaseConfigured() ? 'S' + randomCode : randomCode;
       let room;
       try {
         room = createRoom({ code, mode: body.mode, teamIds: body.teamIds, hostId: value.id, settings: body.settings, catalog }, now);
@@ -146,7 +146,7 @@ async function handle(request, response, abortSignal, route) {
         }
       } catch (error) {
         abortSignal.throwIfAborted();
-        if (isRedisRoom(code) || error instanceof BlobStoreSuspendedError) throw error;
+        if (isSupabaseRoom(code) || error instanceof BlobStoreSuspendedError) throw error;
         const existing = await get(pathFor(code), { access, useCache: false, abortSignal });
         if (!existing) throw error;
         await existing.stream?.cancel();
@@ -155,7 +155,7 @@ async function handle(request, response, abortSignal, route) {
     throw new RequestError(503, 'Could not allocate a room code. Try again.');
   }
 
-  const match = /^rooms\/([A-Z2-9]{6}|R[A-Z2-9]{6})(?:\/(join|events|commands|players|lineup))?$/.exec(route);
+  const match = /^rooms\/([A-Z2-9]{6}|S[A-Z2-9]{6})(?:\/(join|events|commands|players|lineup))?$/.exec(route);
   if (!match) throw new RequestError(404, 'Endpoint not found.');
   const [, code, action] = match;
 
