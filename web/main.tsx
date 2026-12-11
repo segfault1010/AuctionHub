@@ -5,7 +5,7 @@ import {
   Gavel, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
   Trophy, Users, X,
 } from 'lucide-react';
-import { api, RoomConnectionError, commandId, money, watchRoom, type Catalog, type Command, type Format, type Franchise,
+import { api, RoomApiError, RoomConnectionError, commandId, money, watchRoom, type Catalog, type Command, type Format, type Franchise,
   type Lineup, type Lot, type Player, type Room, type RoomSession, type Send, type Settings,
   type Squad } from './room';
 import { PlayerCard, PlayerDirectory, playerDirectoryUrl } from './players';
@@ -443,8 +443,10 @@ function App() {
 
     async function listen() {
       try {
+        let pollDelay = 950;
         const delivery = await watchRoom(credentials!, controller.signal, (state) => {
           if (controller.signal.aborted) return;
+          if (state.phase === 'lobby' || state.phase === 'finished') pollDelay = 2_500;
           receive(state);
           setConnected(true);
           setConnectionError('');
@@ -452,7 +454,7 @@ function App() {
           delay = 1000;
         });
         if (delivery === 'poll') {
-          if (!controller.signal.aborted) retry = window.setTimeout(() => void listen(), 950);
+          if (!controller.signal.aborted) retry = window.setTimeout(() => void listen(), pollDelay);
           return;
         }
       } catch (problem) {
@@ -480,7 +482,10 @@ function App() {
       const session = useExisting
         ? await api<Room>('rooms/' + saved.code, undefined, saved.token)
           .then((state) => ({ ...saved, room: state }))
-          .catch(() => api<RoomSession>(path, body))
+          .catch((problem: unknown) => {
+            if (problem instanceof RoomApiError && problem.status === 401) return api<RoomSession>(path, body);
+            throw problem;
+          })
         : await api<RoomSession>(path, body);
       const next = { code: session.code, token: session.token };
       sessionStorage.setItem(sessionKey, JSON.stringify(next));

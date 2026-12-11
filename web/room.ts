@@ -39,6 +39,10 @@ export type RoomSession = { token: string; code: string; room: Room };
 export type Command = { type: string; [key: string]: unknown };
 export type Send = (command: Command) => Promise<void>;
 
+export class RoomApiError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+
 export async function api<T>(path: string, body?: unknown, token?: string): Promise<T> {
   const headers = new Headers();
   if (token) headers.set('Authorization', 'Bearer ' + token);
@@ -48,7 +52,7 @@ export async function api<T>(path: string, body?: unknown, token?: string): Prom
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error ?? 'The request could not be completed.');
+  if (!response.ok) throw new RoomApiError(data.error ?? 'The request could not be completed.', response.status);
   return data as T;
 }
 

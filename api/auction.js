@@ -1,4 +1,4 @@
-import { BlobPreconditionFailedError, get, head, put } from '@vercel/blob';
+import { BlobPreconditionFailedError, BlobStoreSuspendedError, get, put } from '@vercel/blob';
 import { randomBytes } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { catalogAsOf, catalogSources, catalogVersion, players, teams } from '../data/catalog.mjs';
@@ -11,21 +11,26 @@ const access = 'private';
 const pathFor = (code) => `auctionhub/rooms/${code}.json`;
 const presenceMs = 19_000;
 const catalog = { players, teams };
+const pollSnapshots = new Map();
 
-async function readRoom(code, abortSignal, compareAndSwap = false) {
-  const pathname = pathFor(code);
-  let metadata;
-  try {
-    if (compareAndSwap) metadata = await head(pathname, { abortSignal });
-  } catch (error) {
-    if (error.name === 'BlobNotFoundError') throw new RequestError(404, 'Room code not found.');
-    throw error;
+async function readRoom(code, abortSignal, revalidate = false) {
+  const cached = revalidate ? pollSnapshots.get(code) : undefined;
+  const blob = await get(pathFor(code), { access, useCache: false, abortSignal, ifNoneMatch: cached?.etag });
+  if (!blob) {
+    pollSnapshots.delete(code);
+    throw new RequestError(404, 'Room code not found.');
   }
-  const blob = await get(pathname, { access, useCache: false, abortSignal });
-  if (!blob || blob.statusCode !== 200) throw new RequestError(404, 'Room code not found.');
+  if (blob.statusCode === 304 && cached) return { record: structuredClone(cached.record), etag: cached.etag };
   const body = Buffer.from(await new Response(blob.stream).arrayBuffer());
   const jsonBytes = blob.blob.contentType === 'application/gzip' ? gunzipSync(body) : body;
-  return { record: JSON.parse(jsonBytes.toString('utf8')), etag: metadata?.etag };
+  const record = JSON.parse(jsonBytes.toString('utf8'));
+  const { etag } = blob.blob;
+  if (revalidate && etag && !abortSignal.aborted) {
+    pollSnapshots.delete(code);
+    if (pollSnapshots.size >= 32) pollSnapshots.delete(pollSnapshots.keys().next().value);
+    pollSnapshots.set(code, { record: structuredClone(record), etag });
+  }
+  return { record, etag };
 }
 
 function transientBlobFailure(error) {
@@ -36,7 +41,7 @@ async function readPollRoom(code, parentSignal) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(attempt === 0 ? 2_500 : 4_000)]);
     try {
-      return await settleBeforeAbort(signal, () => readRoom(code, signal));
+      return await settleBeforeAbort(signal, () => readRoom(code, signal, true));
     } catch (error) {
       if (parentSignal.aborted || error instanceof RequestError) throw error;
       if (!signal.aborted && !transientBlobFailure(error)) throw error;
@@ -59,7 +64,8 @@ async function writeRoom(record, abortSignal, etag) {
 
 async function changeRoom(code, abortSignal, change) {
   for (let attempt = 0; attempt < 8; attempt += 1) {
-    const { record, etag } = await readRoom(code, abortSignal, true);
+    const { record, etag } = await readRoom(code, abortSignal);
+    if (!etag) throw new RequestError(503, 'The room version could not be verified. Try again.');
     const outcome = await change(record);
     if (!outcome.changed) return outcome.value;
     try {
@@ -108,10 +114,8 @@ async function requestBody(request) {
   return request.body;
 }
 
-async function handle(request, response, abortSignal) {
+async function handle(request, response, abortSignal, route) {
   const method = request.method;
-  const url = new URL(request.url, 'http://localhost');
-  const route = url.searchParams.get('route') ?? url.pathname.replace(/^\/api\//, '');
   if (route === 'player-catalog' && method === 'GET') return json(response, 200, { players, catalogAsOf });
   if (route === 'catalog' && method === 'GET') return json(response, 200, { teams, catalogAsOf, catalogSources, catalogVersion, defaultSettings });
 
@@ -131,6 +135,7 @@ async function handle(request, response, abortSignal) {
         return json(response, 201, { token, code, room: snapshot(record, value.id, now) });
       } catch (error) {
         abortSignal.throwIfAborted();
+        if (error instanceof BlobStoreSuspendedError) throw error;
         const existing = await get(pathFor(code), { access, useCache: false, abortSignal });
         if (!existing) throw error;
         await existing.stream?.cancel();
@@ -242,13 +247,19 @@ async function handle(request, response, abortSignal) {
 export default async function handler(request, response) {
   response.setHeader('X-Content-Type-Options', 'nosniff');
   await withRoomDeadline(response, async (abortSignal) => {
+    const url = new URL(request.url, 'http://localhost');
+    const route = url.searchParams.get('route') ?? url.pathname.replace(/^\/api\//, '');
     try {
-      await handle(request, response, abortSignal);
+      await handle(request, response, abortSignal, route);
     } catch (error) {
-      if (error.name !== 'BlobStoreSuspendedError' && !/Vercel Blob: Failed to fetch blob: 403\b/.test(error.message ?? '')) throw error;
+      if (!(error instanceof BlobStoreSuspendedError) && !/Vercel Blob: Failed to fetch blob: 403\b/.test(error.message ?? '')) throw error;
       if (response.writableEnded || response.destroyed) return;
       response.setHeader('Retry-After', '30');
-      json(response, 503, { error: 'Live room storage is unavailable. The room can reconnect when storage access returns.' });
+      const creatingRoom = request.method === 'POST' && route === 'rooms';
+      const errorMessage = creatingRoom
+        ? 'Live room storage is unavailable. Try creating the room after storage access returns.'
+        : 'Live room storage is unavailable. The room can reconnect when storage access returns.';
+      json(response, 503, { error: errorMessage });
     }
   }, request.method === 'GET' ? 15_000 : 24_000);
 }
