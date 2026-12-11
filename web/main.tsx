@@ -76,7 +76,7 @@ function Home({ catalog, invite, enter, error, busy }: {
             <button type="button" className={tab === 'join' ? 'selected' : ''} onClick={() => setTab('join')}>Join room</button></div>
           <h2>{tab === 'create' ? 'Set up your auction' : 'Join the auction'}</h2>
           <label>Display name<input required maxLength={32} autoComplete="nickname" placeholder="e.g. Ananya" value={name} onChange={(e) => setName(e.target.value)} /></label>
-          {tab === 'join' ? <label>Room code<input required maxLength={6} pattern="[A-Z2-9]{6}" autoCapitalize="characters" placeholder="6-character code" value={code}
+          {tab === 'join' ? <label>Room code<input required maxLength={7} pattern="[A-Z2-9]{6}|R[A-Z2-9]{6}" autoCapitalize="characters" placeholder="Room code" value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))} /></label> : <>
             <fieldset><legend>Auction format</legend><div className="mode-grid">
               <button type="button" aria-pressed={format === 'mega'} onClick={() => setFormat('mega')}><strong>Fantasy Mega</strong><small>Retentions and right to match</small></button>

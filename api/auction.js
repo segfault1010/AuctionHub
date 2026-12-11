@@ -6,6 +6,7 @@ import { applyCommand, createRoom, defaultSettings, tick } from '../server/aucti
 import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, withRoomDeadline } from '../server/room-service.mjs';
 import { simulate, suggestLineup } from '../server/simulation.mjs';
 import { mergePresence, presenceTiming, readPresence, updatePresence } from '../server/hosted-presence.mjs';
+import { isRedisRoom, readRedisRoom, redisConfigured, writeRedisRoom } from '../server/hosted-redis.mjs';
 
 const access = 'private';
 const pathFor = (code) => `auctionhub/rooms/${code}.json`;
@@ -14,6 +15,18 @@ const pollSnapshots = new Map();
 
 async function readRoom(code, abortSignal, revalidate = false) {
   const cached = revalidate ? pollSnapshots.get(code) : undefined;
+  const state = isRedisRoom(code)
+    ? await readRedisRoom(code, abortSignal, cached)
+    : await readBlobRoom(code, abortSignal, cached);
+  if (revalidate && state.etag && state.etag !== cached?.etag && !abortSignal.aborted) {
+    pollSnapshots.delete(code);
+    if (pollSnapshots.size >= 32) pollSnapshots.delete(pollSnapshots.keys().next().value);
+    pollSnapshots.set(code, { record: structuredClone(state.record), etag: state.etag });
+  }
+  return state;
+}
+
+async function readBlobRoom(code, abortSignal, cached) {
   const blob = await get(pathFor(code), { access, useCache: false, abortSignal, ifNoneMatch: cached?.etag });
   if (!blob) {
     pollSnapshots.delete(code);
@@ -24,11 +37,6 @@ async function readRoom(code, abortSignal, revalidate = false) {
   const jsonBytes = blob.blob.contentType === 'application/gzip' ? gunzipSync(body) : body;
   const record = JSON.parse(jsonBytes.toString('utf8'));
   const { etag } = blob.blob;
-  if (revalidate && etag && !abortSignal.aborted) {
-    pollSnapshots.delete(code);
-    if (pollSnapshots.size >= 32) pollSnapshots.delete(pollSnapshots.keys().next().value);
-    pollSnapshots.set(code, { record: structuredClone(record), etag });
-  }
   return { record, etag };
 }
 
@@ -45,20 +53,22 @@ async function readPollRoom(code, parentSignal) {
       if (parentSignal.aborted || error instanceof RequestError) throw error;
       if (!signal.aborted && !transientBlobFailure(error)) throw error;
       if (attempt === 1) {
-        console.warn('Room poll exhausted two Blob read attempts');
+        console.warn('Room poll exhausted two storage read attempts');
         throw new RequestError(503, 'Room storage is briefly unavailable. Reconnecting…');
       }
-      console.info('Room poll retrying a slow or unavailable Blob read');
+      console.info('Room poll retrying a slow or unavailable storage read');
     }
   }
 }
 
 async function writeRoom(record, abortSignal, etag) {
   abortSignal.throwIfAborted();
+  if (isRedisRoom(record.room.code)) return writeRedisRoom(record, abortSignal, etag);
   await put(pathFor(record.room.code), gzipSync(JSON.stringify(record)), {
     access, contentType: 'application/gzip', addRandomSuffix: false, abortSignal,
     ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}),
   });
+  return true;
 }
 
 async function changeRoom(code, abortSignal, change) {
@@ -68,8 +78,7 @@ async function changeRoom(code, abortSignal, change) {
     const outcome = await change(record);
     if (!outcome.changed) return outcome.value;
     try {
-      await writeRoom(record, abortSignal, etag);
-      return outcome.value;
+      if (await writeRoom(record, abortSignal, etag)) return outcome.value;
     } catch (error) {
       if (!(error instanceof BlobPreconditionFailedError)) throw error;
     }
@@ -124,18 +133,20 @@ async function handle(request, response, abortSignal, route) {
     const { token, value } = newMember(body.name);
     const now = Date.now();
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const code = Array.from(randomBytes(6), (byte) => inviteAlphabet[byte & 31]).join('');
+      const randomCode = Array.from(randomBytes(6), (byte) => inviteAlphabet[byte & 31]).join('');
+      const code = redisConfigured() ? 'R' + randomCode : randomCode;
       let room;
       try {
         room = createRoom({ code, mode: body.mode, teamIds: body.teamIds, hostId: value.id, settings: body.settings, catalog }, now);
       } catch (error) { throw new RequestError(400, error.message); }
       const record = { room, members: [value], sequence: 1, dataVersion: catalogVersion, dataAsOf: catalogAsOf, lineups: {}, receipts: {}, presence: { [value.id]: now } };
       try {
-        await writeRoom(record, abortSignal);
-        return json(response, 201, { token, code, room: snapshot(record, value.id, now) });
+        if (await writeRoom(record, abortSignal)) {
+          return json(response, 201, { token, code, room: snapshot(record, value.id, now) });
+        }
       } catch (error) {
         abortSignal.throwIfAborted();
-        if (error instanceof BlobStoreSuspendedError) throw error;
+        if (isRedisRoom(code) || error instanceof BlobStoreSuspendedError) throw error;
         const existing = await get(pathFor(code), { access, useCache: false, abortSignal });
         if (!existing) throw error;
         await existing.stream?.cancel();
@@ -144,7 +155,7 @@ async function handle(request, response, abortSignal, route) {
     throw new RequestError(503, 'Could not allocate a room code. Try again.');
   }
 
-  const match = /^rooms\/([A-Z2-9]{6})(?:\/(join|events|commands|players|lineup))?$/.exec(route);
+  const match = /^rooms\/([A-Z2-9]{6}|R[A-Z2-9]{6})(?:\/(join|events|commands|players|lineup))?$/.exec(route);
   if (!match) throw new RequestError(404, 'Endpoint not found.');
   const [, code, action] = match;
 

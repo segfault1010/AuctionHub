@@ -1,5 +1,6 @@
 import { list, put } from '@vercel/blob';
 import { settleBeforeAbort } from './room-service.mjs';
+import { isRedisRoom, readRedisPresence, writeRedisPresence } from './hosted-redis.mjs';
 
 const caches = new Map();
 const liveTiming = { heartbeatMs: 20_000, cacheMs: 10_000, onlineMs: 45_000 };
@@ -26,14 +27,20 @@ function remember(cache, id, seenAt) {
   if (seenAt > (cache.seen.get(id) ?? 0)) cache.seen.set(id, seenAt);
 }
 
+async function loadPresence(code, signal) {
+  if (isRedisRoom(code)) return readRedisPresence(code, signal);
+  const { blobs } = await list({ prefix: prefix(code), limit: 40, abortSignal: signal });
+  return blobs.map(blob => [blob.pathname.slice(prefix(code).length), blob.uploadedAt.getTime()]);
+}
+
 export async function readPresence(code, timing, parentSignal) {
   const cache = cacheFor(code);
   const { cacheMs } = timing;
   if (!cache.pending && Date.now() - cache.loadedAt >= cacheMs) {
     const signal = AbortSignal.timeout(2_500);
-    cache.pending = settleBeforeAbort(signal, () => list({ prefix: prefix(code), limit: 40, abortSignal: signal }))
-      .then(({ blobs }) => {
-        for (const blob of blobs) remember(cache, blob.pathname.slice(prefix(code).length), blob.uploadedAt.getTime());
+    cache.pending = settleBeforeAbort(signal, () => loadPresence(code, signal))
+      .then((entries) => {
+        for (const [id, seenAt] of entries) remember(cache, id, seenAt);
         cache.loadedAt = Date.now();
       }).catch(() => {}).finally(() => { cache.pending = null; });
   }
@@ -55,9 +62,11 @@ export async function updatePresence(record, actorId, timing, parentSignal) {
   if (seenAt - Math.max(record.presence[actorId] ?? 0, cache.seen.get(actorId) ?? 0) < timing.heartbeatMs) return;
   if (cache.writes.has(actorId)) return;
   const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(2_500)]);
-  const pending = settleBeforeAbort(signal, () => put(prefix(code) + actorId, 'online', {
-    access: 'private', addRandomSuffix: false, allowOverwrite: true, abortSignal: signal, ttlDays: 1,
-  }));
+  const pending = settleBeforeAbort(signal, () => isRedisRoom(code)
+    ? writeRedisPresence(code, actorId, seenAt, signal)
+    : put(prefix(code) + actorId, 'online', {
+      access: 'private', addRandomSuffix: false, allowOverwrite: true, abortSignal: signal, ttlDays: 1,
+    }));
   cache.writes.set(actorId, pending);
   try {
     await pending;

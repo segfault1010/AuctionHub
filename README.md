@@ -42,6 +42,8 @@ Set `CHROMIUM_PATH` to use an existing Chromium executable. The browser test use
 
 Link the repository to a Vercel project and attach a **private** Vercel Blob store to the project. The store's project credentials are only used by the Node function. `vercel.json` builds the Vite client and routes room requests to the function in Mumbai.
 
-Hosted rooms use authenticated snapshots and ETag-conditioned writes to persist bids across function instances. While participants are connected, browsers poll to advance server deadlines and update presence. Local development still uses the SQLite server and its real-time stream. Hosted rooms and local room codes belong to separate stores.
+Hosted rooms use authenticated snapshots and conditional writes to persist bids across function instances. While participants are connected, browsers poll to advance server deadlines and update presence. Local development still uses the SQLite server and its real-time stream. Hosted rooms and local room codes belong to separate stores.
+
+To use Upstash Redis for new rooms, connect a Redis database and set the server-side `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` in Vercel. New rooms use seven-character codes and Redis atomically checks the current room version before writing. Existing six-character hosted codes continue to use the attached private Blob store. Production needs a claimed database with ongoing access. Upstash's unclaimed scratch databases expire after 72 hours.
 
 If create and join return HTTP 503, check the attached Blob store and the team's Blob usage in the Vercel dashboard. If the store exceeded its quota, Hobby teams must wait for Vercel's usage window to reset or change plans. Keep the same store attached to preserve existing room codes. Once Vercel shows it as active, create a test room and join it from a second browser session. See [Vercel Blob pricing and limits](https://vercel.com/docs/vercel-blob/usage-and-pricing#hobby).
