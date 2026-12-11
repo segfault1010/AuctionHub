@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, ChevronRight, ImageOff, Search } from 'lucide-react';
+import bundledPortraits from '../data/portraits.json';
 import { api, money, type Player, type StatLine } from './room';
 
 export function playerDirectoryUrl(room?: string) {
@@ -14,19 +15,23 @@ function initials(name: string) {
 }
 
 export function PlayerPortrait({ player, compact = false }: { player: Player; compact?: boolean }) {
-  const [image, setImage] = useState<'loading' | 'ready' | 'missing'>(player.photo ? 'loading' : 'missing');
+  const portrait = bundledPortraits[player.id as keyof typeof bundledPortraits];
+  // Rooms created before a portrait was bundled still carry its original URL.
+  const photo = portrait && portrait.originalPhoto === player.photo ? portrait.photo : player.photo;
+  const [image, setImage] = useState<'loading' | 'ready' | 'missing'>(photo ? 'loading' : 'missing');
   const credit = player.photoCredit;
   return <figure className={'player-portrait' + (compact ? ' compact-portrait' : '')}>
     {image !== 'ready' && <div className="portrait-placeholder" aria-hidden={compact || undefined}>
       <b>{initials(player.name)}</b>
       {!compact && <small><ImageOff size={12} />{image === 'loading' ? 'Loading portrait' : 'Photo unavailable'}</small>}
     </div>}
-    {player.photo && image !== 'missing' && <img src={player.photo} alt={compact ? '' : player.name}
+    {photo && image !== 'missing' && <img src={photo} alt={compact ? '' : player.name}
       loading={compact ? 'lazy' : 'eager'} decoding="async" hidden={image !== 'ready'}
       onLoad={() => setImage('ready')} onError={() => setImage('missing')} />}
     {!compact && image === 'ready' && credit && <figcaption>
       <a href={credit.source ?? credit.url} target="_blank" rel="noreferrer">{credit.artist ?? 'Photo credit'}</a>
       {' · '}<a href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a>
+      {photo?.startsWith('/portraits/') && ' · Resized'}
     </figcaption>}
   </figure>;
 }

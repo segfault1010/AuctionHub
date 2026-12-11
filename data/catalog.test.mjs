@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { catalogAsOf, players, teams } from './catalog.mjs';
@@ -64,10 +64,17 @@ test('the player directory covers every catalog identity and publishes real form
   assert.ok(players.filter(player => player.photo).length > 29);
   for (const player of players.filter(candidate => candidate.photo)) {
     assert.ok(player.photoCredit?.artist && player.photoCredit?.licenseUrl && player.photoCredit?.source);
-    if (player.photo.startsWith('/')) {
-      assert.match(player.photo, /^\/portraits\/[a-z0-9-]+\.webp$/);
-      assert.ok(existsSync(new URL('../public' + player.photo, import.meta.url)), player.name);
-      assert.ok(player.originalPhoto?.startsWith('https://'));
-    } else assert.ok(player.photo.startsWith('https://'));
+  }
+});
+
+test('credited portraits are bundled in the public directory', () => {
+  const portraits = JSON.parse(readFileSync(new URL('portraits.json', import.meta.url), 'utf8'));
+  for (const [id, portrait] of Object.entries(portraits)) {
+    assert.equal(portrait.photo, '/portraits/' + id + '.webp');
+    assert.ok(existsSync(new URL('../public' + portrait.photo, import.meta.url)), id);
+    assert.ok(portrait.originalPhoto?.startsWith('https://'));
+  }
+  for (const player of players.filter(candidate => candidate.photo)) {
+    assert.equal(player.photo, portraits[player.id]?.photo, player.name);
   }
 });

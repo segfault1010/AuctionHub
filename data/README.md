@@ -28,4 +28,4 @@ node --test data/catalog.test.mjs
 
 ## Portraits
 
-`portraits.json` contains selected Wikimedia Commons image URLs, credits and file-specific license links. Where available, `public/portraits` contains resized WebP versions of the credited originals. Each record retains its source URL and original license. Players without a licensed photo or whose image fails to load show a labeled initials placeholder. The player directory contains the full roster independently of live-room storage.
+`public/portraits` contains the resized WebP portraits served by the app. Add licensed photos there and record the public path, original Wikimedia Commons URL, credit and license link in `portraits.json`. Players without a licensed photo or whose image fails to load show a labeled initials placeholder. The player directory contains the full roster independently of live-room storage.
