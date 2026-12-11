@@ -98,6 +98,11 @@ legend span{float:right;color:var(--muted);font-weight:500}
 .members b{color:var(--accent);font-size:.66rem;margin-left:auto;letter-spacing:.07em}
 .host-actions button{font-size:.8rem;padding-inline:9px}
 .host-actions .muted{width:100%}
+.set-controls{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+.set-controls summary span{text-align:right}
+.set-controls[open] summary svg{transform:rotate(180deg)}
+.set-controls label{margin-bottom:8px}
+.set-controls p{font-size:.8rem;margin-top:8px}
 .options,.step-form{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .options{display:grid;gap:12px}
 .options form>button{margin-top:10px}

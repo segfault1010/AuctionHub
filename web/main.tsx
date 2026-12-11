@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  Activity, Monitor, ArrowDownRight, ArrowRight, BarChart3, Check, ChevronLeft, CircleHelp, Clock3, Copy,
+  Activity, Monitor, ArrowDownRight, ArrowRight, BarChart3, Check, ChevronDown, ChevronLeft, CircleHelp, Clock3, Copy,
   Gavel, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
   Trophy, Users, X,
 } from 'lucide-react';
@@ -218,6 +218,34 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
   </section>;
 }
 
+function SetControls({ sets, send, busy, canCall }: {
+  sets: NonNullable<Room['upcomingSets']>; send: Send; busy: boolean; canCall: boolean;
+}) {
+  const [selected, select] = useState('');
+  const pending = sets.filter((set) => !set.skipped);
+  const next = pending[0];
+  const active = sets.find((set) => set.name === selected) ?? next ?? sets[0];
+  const position = pending.indexOf(active);
+  const edit = (action: string) => {
+    select(active.name);
+    void send({ type: 'editSetPlan', action, set: active.name });
+  };
+  return <details className="set-controls">
+    <summary><b>Auction sets</b><span aria-live="polite">{next ? 'Next · ' + next.name : 'All remaining sets skipped'}</span><ChevronDown size={15} aria-hidden="true" /></summary>
+    <label>Choose a set<select value={active.name} onChange={(event) => select(event.target.value)}>
+      {sets.map((set) => <option key={set.name} value={set.name}>{set.name} · {set.count} left{set.skipped ? ' · Skipped' : ''}</option>)}
+    </select></label>
+    <div className="host-actions">
+      {canCall && <button className="secondary" disabled={busy || active.skipped} onClick={() => edit('call')}>Call this set</button>}
+      <button className="secondary" disabled={busy || position < 1} onClick={() => edit('next')}>Make next</button>
+      <button className="secondary" disabled={busy || position < 1} onClick={() => edit('up')}>Move up</button>
+      <button className="secondary" disabled={busy || position < 0 || position === pending.length - 1} onClick={() => edit('down')}>Move down</button>
+      <button className="secondary" disabled={busy} onClick={() => edit(active.skipped ? 'restore' : 'skip')}>{active.skipped ? 'Restore set' : 'Skip set'}</button>
+    </div>
+    <p className="muted">Changes apply to upcoming lots. Skipped players can be nominated in the accelerated round.</p>
+  </details>;
+}
+
 function HostDesk({ room, send, busy }: { room: Room; send: Send; busy: boolean }) {
   const [customize, toggle] = useState(false);
   const [timing, setTiming] = useState(room.settings);
@@ -225,9 +253,10 @@ function HostDesk({ room, send, busy }: { room: Room; send: Send; busy: boolean 
   const live = room.phase === 'live' || room.phase === 'nominations';
   const lot = room.lot;
   const settled = !lot || lot.stage === 'sold' || lot.stage === 'unsold';
+  const sets = room.upcomingSets;
   return <section className="panel panel-content host-desk"><div className="section-heading"><h2><Shield size={17} /> Host controls</h2><button className="icon-button" aria-label="Pacing and host settings" onClick={() => toggle(!customize)}><Settings2 size={18} /></button></div>
     <div className="host-actions">
-      {room.phase === 'lobby' && <button className="primary" disabled={busy || room.teams.some((entry) => !entry.managerId)} onClick={() => void send({ type: 'start' })}>Start auction <ArrowRight size={16} /></button>}
+      {room.phase === 'lobby' && <button className="primary" disabled={busy || room.teams.some((entry) => !entry.managerId) || (sets !== undefined && !sets.some((set) => !set.skipped))} onClick={() => void send({ type: 'start' })}>Start auction <ArrowRight size={16} /></button>}
       {room.phase === 'lobby' && room.teams.some((entry) => !entry.managerId) && <small className="muted">Every selected franchise needs a manager.</small>}
       {live && <button className="secondary" disabled={busy} onClick={() => void send({ type: room.paused ? 'resume' : 'pause' })}>{room.paused ? 'Resume auction' : 'Pause auction'}</button>}
       {live && (room.deadline !== null || room.pausedRemainingMs !== null) && <button className="secondary" disabled={busy} onClick={() => void send({ type: 'extend', seconds: 10 })}>+10 seconds</button>}
@@ -237,6 +266,8 @@ function HostDesk({ room, send, busy }: { room: Room; send: Send; busy: boolean 
       {room.phase === 'nominations' && <button className="primary" disabled={busy || room.paused} onClick={() => void send({ type: 'beginAccelerated' })}>Start accelerated round</button>}
       {live && settled && <button className="secondary" disabled={busy || room.paused || room.teams.some((team) => team.roster.length < 18)} onClick={() => void send({ type: 'finish' })}>Finish auction</button>}
     </div>
+    {!!sets?.length && <SetControls sets={sets} send={send} busy={busy}
+      canCall={room.phase === 'live' && settled && !room.paused} />}
     {lot?.stage === 'open' && lot.price >= 30_000_000 && <form className="inline-form step-form" onSubmit={(event) => { event.preventDefault(); void send({ type: 'increment', amount: Number(increment) * 100_000 }); }}>
       <label>Bid step (₹ lakh)<input type="number" min={20} required value={increment} onChange={(e) => setIncrement(e.target.value)} /></label>
       <button className="secondary" disabled={busy || room.paused}>Set step</button>
