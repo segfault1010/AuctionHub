@@ -75,11 +75,15 @@ test('two browsers share a sale, resume their seats and get the same tournament 
 
   await host.getByRole('button', { name: 'Start auction' }).click();
   await guest.getByRole('button', { name: /^Bid ₹/ }).waitFor();
+  const purchases = guest.getByRole('region', { name: 'Gujarat Titans purchases' });
+  await purchases.getByText('No players bought yet.', { exact: true }).waitFor();
+  const playerName = await guest.locator('.stage h2').innerText();
   const bidLabel = await guest.getByRole('button', { name: /^Bid ₹/ }).textContent();
   assert.match(bidLabel, /₹/);
   await guest.getByRole('button', { name: /^Bid ₹/ }).click();
   await host.locator('.lead-label').filter({ hasText: 'Leading · Gujarat Titans' }).waitFor();
   await guest.getByRole('button', { name: 'You lead' }).waitFor();
+  assert.equal(await purchases.getByRole('listitem').count(), 0);
   if (capture) {
     await host.screenshot({ path: join(capture, 'live-desktop.png'), fullPage: true });
     await guest.screenshot({ path: join(capture, 'live-mobile.png'), fullPage: true });
@@ -88,6 +92,12 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await host.getByRole('button', { name: 'Close bidding' }).click();
   await guest.getByRole('heading', { name: /auction ledger/i }).waitFor();
   await awaitText(guest, 'SOLD');
+  const purchase = purchases.getByRole('listitem').filter({ hasText: playerName });
+  await purchase.getByText(bidLabel.replace(/^Bid\s+/, ''), { exact: true }).waitFor();
+  assert.equal(await purchases.getByRole('listitem').count(), 1);
+  await guest.locator('.franchise-info').filter({ hasText: 'Chennai Super Kings' }).click();
+  await guest.getByRole('region', { name: 'Chennai Super Kings purchases' })
+    .getByText('No players bought yet.', { exact: true }).waitFor();
   const savedUrl = host.url();
   const credentials = await host.evaluate(() => JSON.parse(sessionStorage.getItem('auctionhub-session')));
 
@@ -102,6 +112,9 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   assert.equal(recovered.status(), 200);
   const { results } = await recovered.json();
   assert.equal(results[0].teamId, 'GT');
+  await host.locator('.franchise-info').filter({ hasText: 'Gujarat Titans' }).click();
+  await host.getByRole('region', { name: 'Gujarat Titans purchases' })
+    .getByRole('listitem').filter({ hasText: playerName }).waitFor();
 
   await host.getByRole('button', { name: 'Finish auction' }).click();
   await host.getByRole('button', { name: 'Simulate tournament' }).click();

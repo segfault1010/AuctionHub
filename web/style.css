@@ -91,6 +91,9 @@ legend span{float:right;color:var(--muted);font-weight:500}
 .squad-detail{padding-top:14px}
 .squad-detail ul,.members,.watch-list{list-style:none;padding:0;margin:8px 0 0}
 .squad-detail li,.watch-list li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:7px 0}
+.purchase-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 8px}
+.purchase-price{display:grid;gap:2px;text-align:right}
+.purchase-price strong{white-space:nowrap}
 .members li{display:flex;align-items:center;gap:7px;padding:5px 0;color:#2a2929;font-size:.88rem}
 .members b{color:var(--accent);font-size:.66rem;margin-left:auto;letter-spacing:.07em}
 .host-actions button{font-size:.8rem;padding-inline:9px}

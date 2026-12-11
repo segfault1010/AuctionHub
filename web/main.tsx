@@ -105,25 +105,42 @@ function Home({ catalog, invite, enter, error, busy }: {
 }
 
 function TeamTable({ room, players, send, busy }: { room: Room; players: PlayerIndex; send: Send; busy: boolean }) {
-  const [selected, select] = useState<string>('');
-  const active = room.teams.find((team) => team.id === selected);
+  const [selected, select] = useState<string | null>();
   const lobby = room.phase === 'lobby';
+  const active = selected === undefined && !lobby
+    ? room.teams.find((team) => team.managerId === room.me)
+    : room.teams.find((team) => team.id === selected);
+  const purchases = active ? room.results.filter((sale) => sale.teamId === active.id) : [];
   return <section className="panel panel-content"><div className="section-heading"><h2>{lobby ? 'Claim a franchise' : 'Franchise desks'}</h2><span>{room.teams.length} teams</span></div>
     <div className="table-labels" aria-hidden="true"><span>Franchise</span><span>Purse / squad</span></div>
     <div className="franchise-list">{room.teams.map((team) => {
       const manager = room.members.find((member) => member.id === team.managerId);
       const leading = room.lot?.leaderId === team.id && room.lot.stage === 'open';
       return <div key={team.id} className={'franchise-row' + (leading ? ' leading' : '')}>
-        <button className="franchise-info quiet" aria-expanded={active?.id === team.id} onClick={() => select(active?.id === team.id ? '' : team.id)}>
+        <button className="franchise-info quiet" aria-expanded={active?.id === team.id} onClick={() => select(active?.id === team.id ? null : team.id)}>
           <Badge team={team} /><span><strong>{team.name}</strong><small>{manager ? (manager.id === room.me ? 'Your table' : manager.name) : 'Available'}</small></span>
         </button>
         <div className="franchise-figures"><strong>{money(team.purse)}</strong><small>{team.roster.length}/25 · {team.roster.filter((id) => players[id]?.overseas).length}/8 overseas</small></div>
         {lobby && <button className="secondary compact" disabled={busy || Boolean(manager)} onClick={() => void send({ type: 'claim', teamId: team.id })}>{manager?.id === room.me ? 'Yours' : manager ? 'Taken' : 'Claim'}</button>}
       </div>;
     })}</div>
-    {active && <div className="squad-detail"><h3>{active.name} squad</h3>
-      {active.roster.length ? <ul>{active.roster.map((id) => <li key={id}>{players[id]?.name ?? id}<small>{players[id]?.role}{active.retained.includes(id) ? ' · Retained' : ''}</small></li>)}</ul> : <p className="muted">Squad is empty.</p>}
-    </div>}
+    {active && <>
+      {!lobby && <section className="squad-detail" aria-labelledby="team-purchases-heading">
+        <div className="purchase-heading">
+          <h3 id="team-purchases-heading">{active.name} purchases</h3>
+          {purchases.length > 0 && <small>{money(purchases.reduce((total, sale) => total + sale.amount, 0))} from purse</small>}
+        </div>
+        {purchases.length > 0 ? <ul>{purchases.map((sale) => <li key={sale.lotId}>
+          <span>{players[sale.playerId]?.name ?? sale.playerId}{sale.rtm && <small> · RTM</small>}</span>
+          <span className="purchase-price"><strong>{money(sale.amount)}</strong>
+            {sale.sealedPremium > 0 && <small>+ {money(sale.sealedPremium)} sealed premium</small>}
+          </span>
+        </li>)}</ul> : <p className="muted">No players bought yet.</p>}
+      </section>}
+      <div className="squad-detail"><h3>{active.name} squad</h3>
+        {active.roster.length ? <ul>{active.roster.map((id) => <li key={id}>{players[id]?.name ?? id}<small>{players[id]?.role}{active.retained.includes(id) ? ' · Retained' : ''}</small></li>)}</ul> : <p className="muted">Squad is empty.</p>}
+      </div>
+    </>}
   </section>;
 }
 
