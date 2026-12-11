@@ -11,6 +11,7 @@ test('hosted rooms revalidate polls, keep updates conditional, and report Blob s
   await fetch('data:,');
   const dispatcher = getGlobalDispatcher();
   const mock = new MockAgent();
+  const dispatch = t.mock.method(mock, 'dispatch');
   mock.disableNetConnect();
   setGlobalDispatcher(mock);
   t.after(async () => {
@@ -31,6 +32,8 @@ test('hosted rooms revalidate polls, keep updates conditional, and report Blob s
   const blobPath = '/auctionhub/rooms/' + code + '.json';
   const { token, value } = newMember('Host');
   const now = Date.now();
+  let currentTime = now;
+  t.mock.method(Date, 'now', () => currentTime);
   const room = createRoom({ code, mode: 'mega', teamIds, hostId: value.id, catalog: { players: [], teams } }, now);
   const stored = { room, sequence: 1, presence: { [value.id]: now }, members: [value], lineups: {}, receipts: {} };
   const blobHeaders = { 'content-type': 'application/json', etag: '"v1"' };
@@ -47,17 +50,36 @@ test('hosted rooms revalidate polls, keep updates conditional, and report Blob s
   }
 
   data.intercept({ path: blobPath + '?cache=0', method: 'GET' }).reply(200, stored, { headers: blobHeaders });
-  api.intercept({ path: '/?limit=40&prefix=auctionhub%2Fpresence%2FQWERTY%2F', method: 'GET' }).reply(200, { blobs: [], hasMore: false });
+  const presenceList = '/?limit=40&prefix=auctionhub%2Fpresence%2FQWERTY%2F';
+  api.intercept({ path: presenceList, method: 'GET' }).reply(200, { blobs: [], hasMore: false });
   const events = '/api/rooms/' + code + '/events';
   const initial = await request('GET', events);
   assert.equal(initial.status, 200);
   assert.equal(initial.body.sequence, 1);
 
+  // Waiting in the lobby neither lists presence nor writes a heartbeat on each poll.
+  currentTime += 12_000;
+  const beforeLobbyPoll = dispatch.mock.callCount();
   data.intercept({ path: blobPath + '?cache=0', method: 'GET', headers: { 'if-none-match': '"v1"' } })
     .reply(304, '', { headers: { etag: '"v1"' } });
   const unchanged = await request('GET', events);
   assert.equal(unchanged.status, 200);
   assert.equal(unchanged.body.me, value.id);
+  assert.equal(unchanged.body.hostOnline, true);
+  assert.equal(dispatch.mock.callCount() - beforeLobbyPoll, 1);
+
+  currentTime += 9_000;
+  const started = { ...stored, room: { ...room, phase: 'live' }, sequence: 2 };
+  data.intercept({ path: blobPath + '?cache=0', method: 'GET' })
+    .reply(200, started, { headers: { ...blobHeaders, etag: '"live"' } });
+  api.intercept({ path: presenceList, method: 'GET' }).reply(200, { blobs: [], hasMore: false });
+  const heartbeat = 'auctionhub/presence/' + code + '/' + value.id;
+  api.intercept({ path: '/?pathname=' + encodeURIComponent(heartbeat), method: 'PUT' })
+    .reply(200, { pathname: heartbeat });
+  const live = await request('GET', events);
+  assert.equal(live.body.phase, 'live');
+  assert.equal(live.body.hostOnline, true);
+  assert.equal(live.body.paused, false);
 
   data.intercept({ path: blobPath + '?cache=0', method: 'GET' }).reply(200, stored, { headers: blobHeaders });
   api.intercept({ path: '/?pathname=auctionhub%2Frooms%2FQWERTY.json', method: 'PUT', headers: { 'x-if-match': '"v1"' } })

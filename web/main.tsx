@@ -446,7 +446,8 @@ function App() {
         let pollDelay = 950;
         const delivery = await watchRoom(credentials!, controller.signal, (state) => {
           if (controller.signal.aborted) return;
-          if (state.phase === 'lobby' || state.phase === 'finished') pollDelay = 2_500;
+          if (state.phase === 'lobby' || state.phase === 'finished') pollDelay = 5_000;
+          if (state.simulation?.status === 'complete') pollDelay = 15_000;
           receive(state);
           setConnected(true);
           setConnectionError('');

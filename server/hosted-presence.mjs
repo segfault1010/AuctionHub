@@ -2,9 +2,16 @@ import { list, put } from '@vercel/blob';
 import { settleBeforeAbort } from './room-service.mjs';
 
 const caches = new Map();
-const heartbeatMs = 9_000;
-const cacheMs = 3_000;
+const liveTiming = { heartbeatMs: 20_000, cacheMs: 10_000, onlineMs: 45_000 };
+const lobbyTiming = { heartbeatMs: 35_000, cacheMs: 20_000, onlineMs: 75_000 };
+const finishedTiming = { heartbeatMs: 60_000, cacheMs: 30_000, onlineMs: 120_000 };
 const prefix = code => `auctionhub/presence/${code}/`;
+
+export function presenceTiming(phase) {
+  if (phase === 'lobby') return lobbyTiming;
+  if (phase === 'finished') return finishedTiming;
+  return liveTiming;
+}
 
 function cacheFor(code) {
   const cached = caches.get(code);
@@ -19,8 +26,9 @@ function remember(cache, id, seenAt) {
   if (seenAt > (cache.seen.get(id) ?? 0)) cache.seen.set(id, seenAt);
 }
 
-export async function readPresence(code, parentSignal) {
+export async function readPresence(code, timing, parentSignal) {
   const cache = cacheFor(code);
+  const { cacheMs } = timing;
   if (!cache.pending && Date.now() - cache.loadedAt >= cacheMs) {
     const signal = AbortSignal.timeout(2_500);
     cache.pending = settleBeforeAbort(signal, () => list({ prefix: prefix(code), limit: 40, abortSignal: signal }))
@@ -30,7 +38,7 @@ export async function readPresence(code, parentSignal) {
       }).catch(() => {}).finally(() => { cache.pending = null; });
   }
   if (cache.pending) await settleBeforeAbort(parentSignal, () => cache.pending);
-  return { seen: cache.seen, verified: Date.now() - cache.loadedAt <= 2 * cacheMs };
+  return { seen: cache.seen, verified: Date.now() - cache.loadedAt < cacheMs };
 }
 
 export function mergePresence(record, observed) {
@@ -40,11 +48,11 @@ export function mergePresence(record, observed) {
   }
 }
 
-export async function updatePresence(record, actorId, parentSignal) {
+export async function updatePresence(record, actorId, timing, parentSignal) {
   const code = record.room.code;
   const cache = cacheFor(code);
   const seenAt = Date.now();
-  if (seenAt - Math.max(record.presence[actorId] ?? 0, cache.seen.get(actorId) ?? 0) < heartbeatMs) return;
+  if (seenAt - Math.max(record.presence[actorId] ?? 0, cache.seen.get(actorId) ?? 0) < timing.heartbeatMs) return;
   if (cache.writes.has(actorId)) return;
   const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(2_500)]);
   const pending = settleBeforeAbort(signal, () => put(prefix(code) + actorId, 'online', {

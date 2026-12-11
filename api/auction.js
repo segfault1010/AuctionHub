@@ -5,11 +5,10 @@ import { catalogAsOf, catalogSources, catalogVersion, players, teams } from '../
 import { applyCommand, createRoom, defaultSettings, tick } from '../server/auction.mjs';
 import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, withRoomDeadline } from '../server/room-service.mjs';
 import { simulate, suggestLineup } from '../server/simulation.mjs';
-import { mergePresence, readPresence, updatePresence } from '../server/hosted-presence.mjs';
+import { mergePresence, presenceTiming, readPresence, updatePresence } from '../server/hosted-presence.mjs';
 
 const access = 'private';
 const pathFor = (code) => `auctionhub/rooms/${code}.json`;
-const presenceMs = 19_000;
 const catalog = { players, teams };
 const pollSnapshots = new Map();
 
@@ -79,7 +78,8 @@ async function changeRoom(code, abortSignal, change) {
 }
 
 function connected(record, now) {
-  return new Set(Object.entries(record.presence).filter(([, seen]) => now - seen < presenceMs).map(([id]) => id));
+  const { onlineMs } = presenceTiming(record.room.phase);
+  return new Set(Object.entries(record.presence).filter(([, seen]) => now - seen < onlineMs).map(([id]) => id));
 }
 
 function snapshot(record, actorId, now) {
@@ -93,7 +93,7 @@ function advance(record, now, presenceVerified) {
     let changed = false;
     if (!room.paused) {
       const lastSeen = presence[room.hostId] ?? now;
-      applyCommand(room, room.hostId, { type: 'pause' }, Math.min(now, lastSeen + presenceMs));
+      applyCommand(room, room.hostId, { type: 'pause' }, Math.min(now, lastSeen + presenceTiming(room.phase).onlineMs));
       changed = true;
     }
     if (standbyHostId && standbyHostId !== room.hostId && connected(record, now).has(standbyHostId)) {
@@ -173,14 +173,16 @@ async function handle(request, response, abortSignal, route) {
   if (method === 'GET' && (!action || action === 'events')) {
     const { record } = await readPollRoom(code, abortSignal);
     const actorId = authenticate(request, record);
-    const observed = await readPresence(code, abortSignal);
+    const timing = presenceTiming(record.room.phase);
+    const observed = await readPresence(code, timing, abortSignal);
     mergePresence(record, observed);
-    await updatePresence(record, actorId, abortSignal);
+    await updatePresence(record, actorId, timing, abortSignal);
     const refresh = current => {
       authenticate(request, current);
       mergePresence(current, observed);
+      current.presence[actorId] = Math.max(current.presence[actorId] ?? 0, record.presence[actorId] ?? 0);
       const now = Date.now();
-      const changed = advance(current, now, observed.verified);
+      const changed = advance(current, now, observed.verified && timing === presenceTiming(current.room.phase));
       if (changed) current.sequence += 1;
       return { changed, value: snapshot(current, actorId, now) };
     };
@@ -207,7 +209,7 @@ async function handle(request, response, abortSignal, route) {
   const outcome = await changeRoom(code, abortSignal, async (record) => {
     const actorId = authenticate(request, record);
     if (record.room.phase === 'live' || record.room.phase === 'nominations') {
-      observed ??= await readPresence(code, abortSignal);
+      observed ??= await readPresence(code, presenceTiming(record.room.phase), abortSignal);
       mergePresence(record, observed);
     }
     const now = Date.now();
