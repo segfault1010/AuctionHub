@@ -343,3 +343,14 @@ summary span:not(.team-badge),.ledger details p,.ledger details ul,.standings ul
   .room-top .header-actions .secondary { padding-inline: 7px; font-size: .8rem; }
   .room-top .brand > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+.jersey-portrait { background: radial-gradient(ellipse at 50% 85%, #516171, #293745 73%); }
+.jersey-portrait img { object-fit: contain; object-position: center bottom; }
+.compact-portrait img { object-fit: cover; }
+.rtm-status { display: grid; gap: 3px; padding: 10px 20px; background: var(--room-highlight); font-size: .86rem; }
+.rtm-status strong { color: var(--accent); }
+.rtm-availability { margin-top: 2px; }
+.mini-rules { margin-bottom: 14px; }
+@media (max-width: 650px) {
+  .rtm-status { padding-inline: 12px; }
+}

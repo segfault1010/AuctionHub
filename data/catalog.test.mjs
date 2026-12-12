@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { catalogAsOf, players, teams } from './catalog.mjs';
+import { catalogAsOf, players, roomPlayerProfiles, teams } from './catalog.mjs';
 
 const playersById = new Map(players.map(player => [player.id, player]));
 
@@ -91,4 +91,25 @@ test('credited portraits are bundled in the public directory', () => {
     assert.ok(!imageUrls.has(url), id);
     imageUrls.add(url);
   }
+});
+
+test('jersey portraits resolve to official IPL assets and keep the previous club across a trade', () => {
+  const jerseys = players.filter(player => player.jerseyPortrait);
+  const teamIds = new Set(teams.map(team => team.id));
+  const clubsBeforeTrade = { 'suryansh-shedge': 'PBKS', 'gurnoor-brar': 'GT' };
+  assert.deepEqual(new Set(jerseys.map(player => player.jerseyPortrait.team)), teamIds);
+  for (const { id, name, formerTeam, jerseyPortrait } of jerseys) {
+    if (formerTeam) assert.equal(jerseyPortrait.team, clubsBeforeTrade[id] ?? formerTeam, name);
+    const image = new URL(jerseyPortrait.photo);
+    assert.equal(image.origin, 'https://www.iplt20.com', name);
+    assert.equal(image.pathname, '/_next/image', name);
+    const asset = new URL(image.searchParams.get('url'), image.origin);
+    assert.match(asset.searchParams.get('pathname'), /^player\/\d+\/\d+\/\d+\.png$/, name);
+    assert.match(jerseyPortrait.source, /^https:\/\/www\.iplt20\.com\/(players|matches)\//, name);
+  }
+  const traded = playersById.get('suryansh-shedge');
+  assert.equal(traded.jerseyPortrait.team, 'PBKS');
+  const { jerseyPortrait, ...olderRoomPlayer } = traded;
+  assert.deepEqual(roomPlayerProfiles({ [traded.id]: olderRoomPlayer }), [traded]);
+  assert.equal(olderRoomPlayer.jerseyPortrait, undefined);
 });

@@ -17,6 +17,10 @@ const labels: Record<Lot['stage'], string> = {
   open: 'Open for bidding', rtmOffer: 'Right to Match', rtmRaise: 'Final offer', rtmMatch: 'Match decision',
   sealed: 'Sealed tiebreak', sold: 'Sold', unsold: 'Unsold',
 };
+const closeLabels = {
+  open: 'Close bidding', rtmOffer: 'Skip RTM offer', rtmRaise: 'Keep current bid',
+  rtmMatch: 'Close without a match', sealed: 'Close sealed bidding', sold: '', unsold: '',
+};
 const timingFields = [
   ['openSeconds', 'Opening bid'], ['bidSeconds', 'After each bid'],
   ['rtmSeconds', 'RTM decision'], ['nextSeconds', 'Between players'],
@@ -89,7 +93,7 @@ function Home({ catalog, invite, enter, error, busy }: {
             onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, ''))} /></label> : <>
             <fieldset><legend>Auction format</legend><div className="mode-grid">
               <button type="button" aria-pressed={format === 'mega'} onClick={() => setFormat('mega')}><strong>Fantasy Mega</strong><small>Retentions and right to match</small></button>
-              <button type="button" aria-pressed={format === 'mini'} onClick={() => setFormat('mini')}><strong>2027 Mini</strong><small>Published squads and purses</small></button>
+              <button type="button" aria-pressed={format === 'mini'} onClick={() => setFormat('mini')}><strong>2027 Mini</strong><small>Published squads · No RTM cards</small></button>
             </div></fieldset>
             <fieldset><legend>Participating teams <span>{teamIds.length} selected</span></legend><div className="team-picks">
               {catalog?.teams.map((team) => {
@@ -192,27 +196,40 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
   const lot = room.lot!;
   const team = room.teams.find((entry) => entry.id === lot.leaderId);
   const teamsById = Object.fromEntries(room.teams.map((entry) => [entry.id, entry]));
+  const former = lot.formerTeamId ? teamsById[lot.formerTeamId] : undefined;
   const [amount, setAmount] = useState('');
   const lotAction = (type: string, fields?: object) => void send({ type, lotId: lot.id, revision: lot.revision, ...fields });
-  const offered = squad?.id === lot.formerTeamId;
-  const isLead = squad?.id === lot.leaderId;
+  const offered = Boolean(squad && squad.id === lot.formerTeamId);
+  const isLead = Boolean(squad && squad.id === lot.leaderId);
+  const rtmStage = lot.stage === 'rtmOffer' || lot.stage === 'rtmRaise' || lot.stage === 'rtmMatch';
+  const rtmReason = room.rtm?.reason;
+  const finalAmount = Math.round(Number(amount) * 100_000);
   const locked = busy || room.paused;
   return <section className="panel stage">
     <div className="stage-top"><span><b>Lot {lot.id}</b><i />{lot.set}<small>{setDescription(lot.set) !== lot.set && setDescription(lot.set)}</small></span><button className={'icon-button' + (starred ? ' starred' : '')} aria-label={starred ? 'Remove from watchlist' : 'Add to watchlist'} onClick={star}><Star size={19} /></button><Clock room={room} /></div>
     <PlayerCard key={player.id} player={player}>
+    {rtmStage && <div className="rtm-status" role="status">
+      <strong>{lot.stage === 'rtmOffer' ? 'Right to Match' : lot.stage === 'rtmRaise' ? 'RTM final offer' : 'RTM match decision'}</strong>
+      <span>{lot.stage === 'rtmOffer' ? former?.name + ' may signal interest or pass.'
+        : lot.stage === 'rtmRaise' ? team?.name + ' can raise once or hold the current bid.'
+        : rtmReason ?? former?.name + ' can match the final price or pass.'}</span>
+    </div>}
     <div className="bid-box"><div><small>{lot.price ? labels[lot.stage] : 'Reserve price'}</small><strong>{money(lot.price || player.reserve)}</strong>
-      {team && <span className="lead-label"><Badge team={team} />{lot.stage === 'sold' ? 'Bought by ' : 'Leading · '}{team.name}</span>}</div>
+      {team && <span className="lead-label"><Badge team={team} />{lot.stage === 'sold' ? 'Bought by ' : 'Leading · '}{team.name}</span>}
+      {lot.stage === 'open' && room.mode === 'mega' && <small className="rtm-availability">
+        {rtmReason ?? (former ? former.name + ' can use a Right to Match card after bidding.' : 'No RTM franchise is listed for this player.')}
+      </small>}</div>
       <div className="bid-actions">
         {lot.stage === 'open' && squad && <button className="primary" disabled={locked || isLead} onClick={() => lotAction('bid', { amount: lot.nextBid })}><Gavel size={18} />{isLead ? 'You lead' : 'Bid ' + money(lot.nextBid ?? 0)}</button>}
         {lot.stage === 'open' && lot.tieAvailable && squad && !isLead && <button className="secondary" disabled={locked} onClick={() => lotAction('matchTie')}>Match for tiebreak</button>}
         {lot.stage === 'open' && !squad && <small className="muted">Watching the auction</small>}
         {((lot.stage === 'rtmOffer' || lot.stage === 'rtmMatch') && offered) && <>
-          <button className="primary" disabled={locked} onClick={() => lotAction(lot.stage, { accept: true })}>{lot.stage === 'rtmOffer' ? 'Signal RTM' : 'Match ' + money(lot.price)}</button>
+          <button className="primary" disabled={locked || Boolean(rtmReason)} onClick={() => lotAction(lot.stage, { accept: true })}>{lot.stage === 'rtmOffer' ? 'Signal RTM' : 'Match ' + money(lot.price)}</button>
           <button className="secondary" disabled={locked} onClick={() => lotAction(lot.stage, { accept: false })}>Pass</button>
         </>}
-        {lot.stage === 'rtmRaise' && isLead && <form className="inline-form" onSubmit={(e) => { e.preventDefault(); lotAction('rtmRaise', { amount: Math.round(Number(amount) * 100_000) }); }}>
-          <label>Final offer (₹ lakh)<input required min={lot.price / 100_000} step=".00001" type="number" placeholder={String(lot.price / 100_000)} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
-          <button className="primary" disabled={locked}>Raise</button><button type="button" className="secondary" disabled={locked} onClick={() => lotAction('rtmRaise')}>Hold</button>
+        {lot.stage === 'rtmRaise' && isLead && <form className="inline-form" onSubmit={(e) => { e.preventDefault(); if (!locked && finalAmount > lot.price) lotAction('rtmRaise', { amount: finalAmount }); }}>
+          <label>Final offer (₹ lakh)<input required min={(lot.price + 1) / 100_000} step=".00001" type="number" placeholder={String(lot.price / 100_000)} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+          <button className="primary" disabled={locked || !Number.isSafeInteger(finalAmount) || finalAmount <= lot.price}>Raise</button><button type="button" className="secondary" disabled={locked} onClick={() => lotAction('rtmRaise')}>Hold</button>
         </form>}
         {lot.stage === 'sealed' && squad && lot.sealedTeamIds?.includes(squad.id) && !lot.sealedSubmitted?.includes(squad.id) && <form className="inline-form" onSubmit={(e) => { e.preventDefault(); lotAction('sealedBid', { amount: Math.round(Number(amount) * 100_000) }); }}>
           <label>Private premium (₹ lakh)<input required min="0" step=".00001" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></label><button className="primary" disabled={locked}>Submit sealed bid</button>
@@ -220,8 +237,6 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
         {lot.stage === 'sealed' && squad && lot.sealedSubmitted?.includes(squad.id) && <small className="muted">Your sealed bid is locked</small>}
         {lot.stage === 'sold' && <span className="sold-status"><Check size={18} /> SOLD</span>}
         {lot.stage === 'unsold' && <span className="muted">UNSOLD</span>}
-        {((lot.stage === 'rtmOffer' || lot.stage === 'rtmMatch') && !offered) && <small className="muted">Waiting on {lot.formerTeamId?.toUpperCase()}</small>}
-        {lot.stage === 'rtmRaise' && !isLead && <small className="muted">Waiting for the leader’s final offer</small>}
       </div>
     </div>
     </PlayerCard>
@@ -289,7 +304,7 @@ function HostDesk({ room, send, busy }: { room: Room; send: Send; busy: boolean 
       {room.phase === 'lobby' && room.teams.some((entry) => !entry.managerId) && <small className="muted">Every selected franchise needs a manager.</small>}
       {live && <button className="secondary" disabled={busy} onClick={() => void send({ type: room.paused ? 'resume' : 'pause' })}>{room.paused ? 'Resume auction' : 'Pause auction'}</button>}
       {live && (room.deadline !== null || room.pausedRemainingMs !== null) && <button className="secondary" disabled={busy} onClick={() => void send({ type: 'extend', seconds: 10 })}>+10 seconds</button>}
-      {room.phase === 'live' && !settled && lot && <button className="primary" disabled={busy || room.paused} onClick={() => void send({ type: 'close', lotId: lot.id, revision: lot.revision })}>{lot.stage === 'open' ? 'Close bidding' : 'Close decision'}</button>}
+      {room.phase === 'live' && !settled && lot && <button className="primary" disabled={busy || room.paused} onClick={() => void send({ type: 'close', lotId: lot.id, revision: lot.revision })}>{closeLabels[lot.stage]}</button>}
       {room.phase === 'live' && settled && room.pool.length > 0 && <button className="secondary" disabled={busy || room.paused} onClick={() => void send({ type: 'draw' })}>Next player</button>}
       {room.phase === 'live' && settled && room.pool.length > 0 && <button className="secondary" disabled={busy || room.paused} onClick={() => void send({ type: 'accelerate' })}>Open nominations</button>}
       {room.phase === 'nominations' && <button className="primary" disabled={busy || room.paused} onClick={() => void send({ type: 'beginAccelerated' })}>Start accelerated round</button>}
@@ -428,6 +443,7 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
       </div>}
       {error && <p className="error room-error" role="alert">{error}</p>}
       {room.phase !== 'lobby' && room.phase !== 'finished' && (!room.hostOnline || room.paused) && <div className="banner" role="status">{room.paused ? 'The auction is paused.' : 'The host is reconnecting.'}</div>}
+      {room.phase === 'lobby' && room.mode === 'mini' && <p className="muted mini-rules">The 2027 Mini uses open bidding. Choose Fantasy Mega on room setup to play with Right to Match cards.</p>}
       <div className="room-grid">
         <div className="stack">
           {room.phase === 'lobby' && <TeamTable room={room} players={players} send={send} busy={busy} />}

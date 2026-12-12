@@ -1,7 +1,6 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, ChevronRight, ImageOff, Search } from 'lucide-react';
 import { ThemeSwitch } from './theme';
-import bundledPortraits from '../data/portraits.json';
 import { api, money, type Player, type StatLine } from './room';
 
 export function playerDirectoryUrl(room?: string) {
@@ -16,23 +15,19 @@ function initials(name: string) {
 }
 
 export const PlayerPortrait = memo(function PlayerPortrait({ player, compact = false }: { player: Player; compact?: boolean }) {
-  const portrait = bundledPortraits[player.id as keyof typeof bundledPortraits];
-  // Rooms created before a portrait was bundled still carry its original URL.
-  const photo = portrait && portrait.originalPhoto === player.photo ? portrait.photo : player.photo;
+  const portrait = player.jerseyPortrait;
+  const photo = portrait?.photo;
   const [image, setImage] = useState<'loading' | 'ready' | 'missing'>(photo ? 'loading' : 'missing');
-  const credit = player.photoCredit;
-  return <figure className={'player-portrait' + (compact ? ' compact-portrait' : '')}>
+  return <figure className={'player-portrait jersey-portrait' + (compact ? ' compact-portrait' : '')}>
     {image !== 'ready' && <div className="portrait-placeholder" aria-hidden={compact || undefined}>
       <b>{initials(player.name)}</b>
-      {!compact && <small><ImageOff size={12} />{image === 'loading' ? 'Loading portrait' : 'Photo unavailable'}</small>}
+      {!compact && <small><ImageOff size={12} />{image === 'loading' ? 'Loading portrait' : 'Jersey portrait unavailable'}</small>}
     </div>}
-    {photo && image !== 'missing' && <img src={photo} alt={compact ? '' : player.name}
+    {photo && portrait && image !== 'missing' && <img src={photo} alt={compact ? '' : player.name + ' in the ' + portrait.team + ' jersey'}
       loading={compact ? 'lazy' : 'eager'} fetchPriority={compact ? 'low' : 'high'} decoding="async" hidden={image !== 'ready'}
       onLoad={() => setImage('ready')} onError={() => setImage('missing')} />}
-    {!compact && image === 'ready' && credit && <figcaption>
-      <a href={credit.source ?? credit.url} target="_blank" rel="noreferrer">{credit.artist ?? 'Photo credit'}</a>
-      {credit.license && <> · <a href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a></>}
-      {photo?.startsWith('/portraits/') && ' · Resized'}
+    {!compact && image === 'ready' && portrait && <figcaption>
+      <a href={portrait.source} target="_blank" rel="noreferrer">{portrait.team} · IPL {portrait.season}</a>
     </figcaption>}
   </figure>;
 });
@@ -147,7 +142,7 @@ export function PlayerDirectory() {
       <header className="directory-heading">
         <div className="intro-top">IPL 2027 roster</div>
         <h1>Player directory</h1>
-        {catalog && <p>{available.length} profiles · {available.filter((player) => player.photo).length} player photos · <time dateTime={catalog.catalogAsOf}>{catalog.catalogAsOf}</time> roster</p>}
+        {catalog && <p>{available.length} profiles · {available.filter((player) => player.jerseyPortrait).length} jersey portraits · <time dateTime={catalog.catalogAsOf}>{catalog.catalogAsOf}</time> roster</p>}
       </header>
       {error && <div className="error" role="alert">{error} <button className="secondary" onClick={() => { setError(''); retry(attempt + 1); }}>Retry</button></div>}
       {!catalog && !error && <p role="status" className="muted">Loading player profiles…</p>}

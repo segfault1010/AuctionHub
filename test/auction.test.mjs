@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyCommand, createRoom, tick, upcomingAuctionSets } from '../server/auction.mjs'
+import { applyCommand, createRoom, rtmStatus, tick, upcomingAuctionSets } from '../server/auction.mjs'
 
 const crore = 10_000_000
 const lakh = 100_000
@@ -90,6 +90,24 @@ test('RTM pass awards the initial leader at their raised price without consuming
   assert.equal(room.teams[1].purse, 102 * crore)
   assert.equal(room.results[0].teamId, 'SRH')
   assert.equal(room.results[0].rtm, false)
+})
+
+test('a final raise beyond the former franchise purse settles to the bidder without spending an RTM card', () => {
+  const { room, act, lot } = fixture()
+  act('punjab', 'retain', { playerIds: ['pbks-0', 'pbks-1', 'pbks-2', 'pbks-3'] })
+  act('host', 'start')
+  lot('hyderabad', 'bid', { amount: 2 * crore })
+  assert.deepEqual(rtmStatus(room), { reason: null })
+  lot('host', 'close')
+  lot('punjab', 'rtmOffer', { accept: true })
+  lot('hyderabad', 'rtmRaise', { amount: 60 * crore })
+  assert.equal(room.lot.stage, 'sold')
+  assert.equal(room.teams[0].purse, 59 * crore)
+  assert.equal(room.teams[0].rtmLeft, 2)
+  assert.equal(room.teams[1].purse, 60 * crore)
+  assert.equal(room.results[0].teamId, 'SRH')
+  assert.equal(room.results[0].rtm, false)
+  assert.equal(room.results[0].bids.at(-1).kind, 'rtmUnavailable')
 })
 
 test('retention deductions apply the capped slabs and fix eligibility for the last card', () => {

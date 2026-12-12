@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 
-export const catalogVersion = 'ipl-2027-pre-auction-2026-12-10-r3';
+export const catalogVersion = 'ipl-2027-pre-auction-2026-12-10-r4';
 export const catalogAsOf = '2026-12-10';
 export const catalogSources = {
   shortlist: 'https://www.iplt20.com/news/article/tata-ipl-2027-player-auction-list-announced',
@@ -32,6 +32,7 @@ const lakhs = amount => Number(amount) * 100_000;
 const metadata = readOptionalJson('player-stats.json');
 const photos = readOptionalJson('portraits.json');
 const linkedPhotos = readOptionalJson('linked-portraits.json');
+const jerseyPortraits = readOptionalJson('jersey-portraits.json');
 
 function portraitFor(id) {
   if (Object.hasOwn(photos, id)) return photos[id];
@@ -41,12 +42,16 @@ function portraitFor(id) {
 }
 
 export function roomPlayerProfiles(index) {
-  return Object.values(index).map(player => player.photo ? player : { ...player, ...portraitFor(player.id) });
+  return Object.values(index).map(player => ({
+    ...player,
+    ...(!player.photo && portraitFor(player.id)),
+    jerseyPortrait: player.jerseyPortrait ?? jerseyPortraits[player.id],
+  }));
 }
 
 function enrich(player) {
   const data = metadata[player.id] ?? {};
-  return { ...player, ...data, ...portraitFor(player.id),
+  return { ...player, ...data, ...portraitFor(player.id), jerseyPortrait: jerseyPortraits[player.id],
     iplMatches: Math.max(player.iplMatches ?? 0, data.iplMatches ?? 0) };
 }
 

@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { nextAuctionSet, upcomingAuctionSets } from './auction.mjs';
+import { nextAuctionSet, rtmStatus, upcomingAuctionSets } from './auction.mjs';
 import { suggestLineup, validateLineup } from './simulation.mjs';
 
 export const inviteAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -105,7 +105,7 @@ export function roomView(record, actorId, connectedIds) {
   return {
     ...state, lot: publicLot,
     nominations: state.phase === 'nominations' ? (team ? { [team.id]: nominations[team.id] ?? [] } : {}) : nominations,
-    nextSet: nextAuctionSet(record.room),
+    nextSet: nextAuctionSet(record.room), rtm: rtmStatus(record.room),
     sequence: record.sequence, serverNow: Date.now(),
     catalogVersion: record.dataVersion, catalogAsOf: record.dataAsOf,
     me: actorId,

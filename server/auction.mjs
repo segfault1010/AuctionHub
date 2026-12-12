@@ -189,15 +189,28 @@ function formerTeamFor(room, playerId) {
   return (fromRoster ?? room.teams.find(team => team.id === player.formerTeam))?.id ?? null
 }
 
-function eligibleForRtm(room, team) {
+function rtmIneligibility(room, team) {
   const lot = room.lot
-  if (!team || !team.rtmLeft || team.id === lot.leaderId || !canSign(room, team, lot.playerId, lot.price)) {
-    return false
-  }
+  if (!team?.managerId) return 'The former franchise is outside this auction.'
+  if (team.id === lot.leaderId) return 'The former franchise already leads.'
+  if (!team.rtmLeft) return 'The former franchise has used all of its RTM cards.'
   const player = room.players[lot.playerId]
-  if (!player.capped && player.overseas) return false
+  if (!player.capped && player.overseas) return 'Uncapped overseas players are ineligible for RTM.'
   const counts = retentionCounts(room, [...team.retained, ...team.rtmPlayers, player.id])
-  return counts.capped <= 5 && counts.uncapped <= 2
+  if (counts.capped > 5) return 'The former franchise has used its five capped retention and RTM slots.'
+  if (counts.uncapped > 2) return 'The former franchise has used its two uncapped retention and RTM slots.'
+  if (!canSign(room, team, lot.playerId, lot.price || lot.nextBid || player.reserve)) {
+    return 'The former franchise cannot match within its purse and squad limits.'
+  }
+  return null
+}
+
+export function rtmStatus(room) {
+  if (room.mode !== 'mega' || room.phase !== 'live' || settled(room)) return null
+  const lot = room.lot
+  const former = room.teams.find(team => team.id === lot.formerTeamId)
+  if (!former && !room.players[lot.playerId].formerTeam) return null
+  return { reason: rtmIneligibility(room, former) }
 }
 
 function setDeadline(room, deadline) {
@@ -393,7 +406,7 @@ function closeBidding(room, now) {
   const lot = room.lot
   if (!lot.leaderId) return settle(room, now)
   const former = room.teams.find(team => team.id === lot.formerTeamId)
-  if (eligibleForRtm(room, former)) transition(room, 'rtmOffer', now)
+  if (!rtmIneligibility(room, former)) transition(room, 'rtmOffer', now)
   else sellToLeader(room, now)
 }
 
@@ -483,7 +496,13 @@ function decideRtm(room, team, command, now) {
     checkCanSign(room, team, amount)
     addBid(room, team.id, amount, amount > lot.price ? 'rtmRaise' : 'rtmHold', now)
     lot.price = amount
-    transition(room, 'rtmMatch', now)
+    const former = room.teams.find(entry => entry.id === lot.formerTeamId)
+    if (rtmIneligibility(room, former)) {
+      addBid(room, lot.formerTeamId, lot.price, 'rtmUnavailable', now)
+      sellToLeader(room, now)
+    } else {
+      transition(room, 'rtmMatch', now)
+    }
     return
   }
 
@@ -493,7 +512,8 @@ function decideRtm(room, team, command, now) {
     sellToLeader(room, now)
     return
   }
-  requireRule(eligibleForRtm(room, team), 'Your team cannot match this price with its purse, roster, or RTM allowance')
+  const reason = rtmIneligibility(room, team)
+  requireRule(!reason, reason)
   if (command.type === 'rtmOffer') {
     addBid(room, team.id, lot.price, 'rtmOffer', now)
     transition(room, 'rtmRaise', now)

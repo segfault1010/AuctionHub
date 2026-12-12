@@ -4,6 +4,7 @@ export type StatLine = { format?: string; competition?: string; from?: string; t
 export type Player = {
   id: string; name: string; country: string; overseas: boolean; role: string; capped: boolean;
   reserve: number; set: string; formerTeam?: string; photo?: string;
+  jerseyPortrait?: { photo: string; team: string; season: number; source: string };
   photoCredit?: { artist?: string; licenseUrl?: string; license?: string; url?: string; source?: string };
   battingHand?: string; bowlingStyle?: string; association?: string; contract?: number;
   publishedIpl?: { career: number; previousSeason: number };
@@ -33,6 +34,7 @@ export type Room = {
   results: Sale[]; deadline: number | null; paused: boolean; pausedRemainingMs: number | null;
   pool: string[]; nominationPool: string[]; nominations: Record<string, string[]>;
   nextSet?: string | null;
+  rtm?: { reason: string | null } | null;
   upcomingSets?: { name: string; count: number; skipped: boolean }[];
   simulation?: Simulation; lineups: Record<string, Lineup>;
 };

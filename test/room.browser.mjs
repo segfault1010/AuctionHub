@@ -43,18 +43,24 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   }
   const directoryPage = await browser.newPage({ viewport: { width: 1024, height: 900 } });
   directoryPage.on('pageerror', (error) => runtimeErrors.push(error.message));
+  // Keep the UI test independent of the IPL image CDN.
+  await directoryPage.route('https://www.iplt20.com/_next/image?*', (route) => route.fulfill({
+    contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
+  }));
   await directoryPage.goto(base + '/?players=1');
   await directoryPage.getByRole('heading', { name: 'Player directory' }).waitFor();
   await directoryPage.getByRole('textbox', { name: 'Search players' }).fill('Virat Kohli');
   await directoryPage.getByRole('heading', { name: 'Virat Kohli', exact: true }).waitFor();
-  const portrait = directoryPage.getByRole('img', { name: 'Virat Kohli', exact: true });
+  const portrait = directoryPage.getByRole('img', { name: 'Virat Kohli in the RCB jersey', exact: true });
   await portrait.waitFor();
-  assert.match(await portrait.getAttribute('src'), /^\/portraits\/virat-kohli\.webp$/);
+  const portraitSource = new URL(await portrait.getAttribute('src'));
+  assert.equal(portraitSource.hostname, 'www.iplt20.com');
+  assert.match(decodeURIComponent(portraitSource.searchParams.get('url')), /player\/8903\/2138\/13144\.png/);
   await directoryPage.getByRole('combobox', { name: 'Stat format' }).selectOption({ label: 'Recent T20' });
   if (capture) await directoryPage.screenshot({ path: join(capture, 'directory.png') });
   await directoryPage.getByRole('textbox', { name: 'Search players' }).fill('Jitender Pal');
   await directoryPage.getByRole('heading', { name: 'Jitender Pal', exact: true }).waitFor();
-  await directoryPage.getByText('Photo unavailable', { exact: true }).waitFor();
+  await directoryPage.getByText('Jersey portrait unavailable', { exact: true }).waitFor();
   await directoryPage.close();
   await host.getByLabel('Display name').fill('Auctioneer');
   await host.getByRole('button', { name: /2027 Mini/ }).click();
@@ -150,5 +156,45 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await awaitText(host, '2,000 seasons');
   await awaitText(guest, '2,000 seasons');
   assert.equal(await guest.locator('.trophy-result').innerText(), await host.locator('.trophy-result').innerText());
+
+  const megaHost = await browser.newPage();
+  const formerManager = await browser.newPage();
+  for (const page of [megaHost, formerManager]) {
+    page.setDefaultTimeout(9_000);
+    page.on('pageerror', (error) => runtimeErrors.push(error.message));
+  }
+  await megaHost.goto(base);
+  await megaHost.getByLabel('Display name').fill('Mega auctioneer');
+  await megaHost.getByRole('button', { name: 'Mumbai Indians', exact: true }).click();
+  await megaHost.getByRole('button', { name: 'Royal Challengers Bengaluru', exact: true }).click();
+  await megaHost.getByRole('button', { name: 'Auction timings' }).click();
+  await megaHost.getByLabel('Timed auction').uncheck();
+  await megaHost.getByRole('button', { name: 'Create auction room' }).click();
+  await megaHost.getByRole('heading', { name: 'Fantasy Mega 2027' }).waitFor();
+  await formerManager.goto(megaHost.url());
+  await formerManager.getByLabel('Display name').fill('Former team manager');
+  await formerManager.getByRole('button', { name: 'Join auction room' }).click();
+  await megaHost.locator('.franchise-row').filter({ hasText: 'Chennai Super Kings' }).getByRole('button', { name: 'Claim' }).click();
+  await formerManager.locator('.franchise-row').filter({ hasText: 'Royal Challengers Bengaluru' }).getByRole('button', { name: 'Claim' }).click();
+  await megaHost.getByRole('button', { name: 'Start auction' }).click();
+  await megaHost.getByRole('heading', { name: 'Virat Kohli', exact: true }).waitFor();
+  await megaHost.getByRole('button', { name: /^Bid ₹/ }).click();
+  await megaHost.getByRole('button', { name: 'Close bidding' }).click();
+  await formerManager.getByRole('button', { name: 'Signal RTM' }).click();
+  await megaHost.getByLabel('Final offer (₹ lakh)').fill('125');
+  await megaHost.getByRole('button', { name: 'Raise', exact: true }).click();
+  await formerManager.getByRole('button', { name: 'Match ₹1.25 Cr', exact: true }).click();
+  await awaitText(megaHost, 'SOLD');
+  const rtmRoom = await formerManager.evaluate(() => JSON.parse(sessionStorage.getItem('auctionhub-session')));
+  const rtmResponse = await formerManager.request.get(base + '/api/rooms/' + rtmRoom.code, {
+    headers: { Authorization: 'Bearer ' + rtmRoom.token },
+  });
+  assert.equal(rtmResponse.status(), 200);
+  const rtmState = await rtmResponse.json();
+  const rcb = rtmState.teams.find((team) => team.id === 'RCB');
+  assert.equal(rcb.rtmLeft, 5);
+  assert.equal(rcb.purse, 1_187_500_000);
+  assert.equal(rtmState.results.at(-1).rtm, true);
+  assert.equal(rtmState.results.at(-1).teamId, rcb.id);
   assert.deepEqual(runtimeErrors, []);
 });
