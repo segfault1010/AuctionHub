@@ -16,18 +16,28 @@ function initials(name: string) {
 
 export const PlayerPortrait = memo(function PlayerPortrait({ player, compact = false }: { player: Player; compact?: boolean }) {
   const portrait = player.jerseyPortrait;
-  const photo = portrait?.photo;
-  const [image, setImage] = useState<'loading' | 'ready' | 'missing'>(photo ? 'loading' : 'missing');
-  return <figure className={'player-portrait jersey-portrait' + (compact ? ' compact-portrait' : '')}>
-    {image !== 'ready' && <div className="portrait-placeholder" aria-hidden={compact || undefined}>
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
+  const [loadedPhoto, setLoadedPhoto] = useState<string>();
+  const jersey = portrait && !failedPhotos.includes(portrait.photo) ? portrait : undefined;
+  const fallback = player.photo && !failedPhotos.includes(player.photo) ? player.photo : undefined;
+  const photo = jersey?.photo ?? fallback;
+  const ready = Boolean(photo && loadedPhoto === photo);
+  const credit = player.photoCredit;
+  return <figure className={'player-portrait' + (jersey ? ' jersey-portrait' : '') + (compact ? ' compact-portrait' : '')}>
+    {!ready && <div className="portrait-placeholder" aria-hidden={compact || undefined}>
       <b>{initials(player.name)}</b>
-      {!compact && <small><ImageOff size={12} />{image === 'loading' ? 'Loading portrait' : 'Jersey portrait unavailable'}</small>}
+      {!compact && <small><ImageOff size={12} />{photo ? 'Loading portrait' : 'Photo unavailable'}</small>}
     </div>}
-    {photo && portrait && image !== 'missing' && <img src={photo} alt={compact ? '' : player.name + ' in the ' + portrait.team + ' jersey'}
-      loading={compact ? 'lazy' : 'eager'} fetchPriority={compact ? 'low' : 'high'} decoding="async" hidden={image !== 'ready'}
-      onLoad={() => setImage('ready')} onError={() => setImage('missing')} />}
-    {!compact && image === 'ready' && portrait && <figcaption>
-      <a href={portrait.source} target="_blank" rel="noreferrer">{portrait.team} · IPL {portrait.season}</a>
+    {photo && <img key={photo} src={photo} alt={compact ? '' : jersey ? player.name + ' in the ' + jersey.team + ' jersey' : player.name}
+      loading={compact ? 'lazy' : 'eager'} fetchPriority={compact ? 'low' : 'high'} decoding="async" hidden={!ready}
+      onLoad={() => setLoadedPhoto(photo)} onError={() => setFailedPhotos((failed) => [...failed, photo])} />}
+    {!compact && ready && jersey && <figcaption>
+      <a href={jersey.source} target="_blank" rel="noreferrer">{jersey.team} · IPL {jersey.season}</a>
+    </figcaption>}
+    {!compact && ready && !jersey && credit && <figcaption>
+      <a href={credit.source ?? credit.url} target="_blank" rel="noreferrer">{credit.artist ?? 'Photo credit'}</a>
+      {credit.license && <> · <a href={credit.licenseUrl} target="_blank" rel="noreferrer">{credit.license}</a></>}
+      {photo?.startsWith('/portraits/') && ' · Resized'}
     </figcaption>}
   </figure>;
 });
@@ -142,7 +152,7 @@ export function PlayerDirectory() {
       <header className="directory-heading">
         <div className="intro-top">IPL 2027 roster</div>
         <h1>Player directory</h1>
-        {catalog && <p>{available.length} profiles · {available.filter((player) => player.jerseyPortrait).length} jersey portraits · <time dateTime={catalog.catalogAsOf}>{catalog.catalogAsOf}</time> roster</p>}
+        {catalog && <p>{available.length} profiles · {available.filter((player) => player.jerseyPortrait || player.photo).length} with photos · <time dateTime={catalog.catalogAsOf}>{catalog.catalogAsOf}</time> roster</p>}
       </header>
       {error && <div className="error" role="alert">{error} <button className="secondary" onClick={() => { setError(''); retry(attempt + 1); }}>Retry</button></div>}
       {!catalog && !error && <p role="status" className="muted">Loading player profiles…</p>}
