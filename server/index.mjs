@@ -5,11 +5,11 @@ import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { Worker } from 'node:worker_threads';
-import { catalogAsOf, catalogSources, catalogVersion, players, teams } from '../data/catalog.mjs';
+import { catalogAsOf, catalogSources, catalogVersion, players, roomPlayerProfiles, teams } from '../data/catalog.mjs';
 import { applyCommand, createRoom, defaultSettings, tick } from './auction.mjs';
 import { suggestLineup } from './simulation.mjs';
 
-import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, simulationCommand } from './room-service.mjs';
+import { authenticate, copyRoomRecord, inviteAlphabet, json, newMember, readJson, RequestError, roomView, simulationCommand } from './room-service.mjs';
 
 const catalog = { teams, players };
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -53,13 +53,20 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
     return roomView(record, actorId, connections(record.room.code));
   }
 
-  function publish(record) {
-    for (const stream of streams.get(record.room.code) ?? []) {
-      const data = JSON.stringify(snapshot(record, stream.actorId));
+  function publish(record, recipients = streams.get(record.room.code)) {
+    if (!recipients?.size) return;
+    const online = connections(record.room.code);
+    let shared;
+    for (const stream of recipients) {
       if (stream.response.writableLength > 512_000) {
         stream.response.destroy();
         continue;
       }
+      const personalized = stream.actorId === record.room.hostId || record.room.phase === 'nominations';
+      // Outside nominations, guests share the same view apart from their member ID.
+      const data = personalized ? JSON.stringify(roomView(record, stream.actorId, online))
+        : (shared ??= JSON.stringify(roomView(record, undefined, online)).slice(0, -1))
+          + ',"me":' + JSON.stringify(stream.actorId) + '}';
       stream.response.write(`id: ${record.sequence}\ndata: ${data}\n\n`);
     }
   }
@@ -98,7 +105,7 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
       if (workers.get(code) !== worker) return;
       workers.delete(code);
       if (stopping) return;
-      const current = structuredClone(records.get(code));
+      const current = copyRoomRecord(records.get(code));
       current.simulation = error ? { status: 'failed', seed, error } : { status: 'complete', seed, result };
       save(current);
     }
@@ -142,7 +149,7 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
       if (!record) throw new RequestError(404, 'Room code not found.');
       if (action === 'join' && method === 'POST') {
         const body = await readJson(request);
-        record = structuredClone(records.get(code));
+        record = copyRoomRecord(records.get(code));
         if (record.members.length >= 40) throw new RequestError(409, 'This room has reached its guest limit.');
         const { token, value } = newMember(body.name);
         record.members.push(value);
@@ -151,7 +158,7 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
       }
       const actorId = authenticate(request, record);
       if (!action && method === 'GET') return json(response, 200, snapshot(record, actorId));
-      if (action === 'players' && method === 'GET') return json(response, 200, Object.values(record.room.players));
+      if (action === 'players' && method === 'GET') return json(response, 200, roomPlayerProfiles(record.room.players));
       if (action === 'lineup' && method === 'GET') {
         const team = record.room.teams.find((item) => item.managerId === actorId);
         if (!team || record.room.phase !== 'finished') throw new RequestError(409, 'Lineup selection opens after the auction.');
@@ -166,12 +173,13 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
         const roomStreams = streams.get(code) ?? new Set();
         streams.set(code, roomStreams);
         const stream = { response, actorId };
+        const alreadyOnline = [...roomStreams].some((open) => open.actorId === actorId);
         roomStreams.add(stream);
-        publish(record);
+        publish(record, alreadyOnline ? new Set([stream]) : roomStreams);
         response.once('close', () => {
           roomStreams.delete(stream);
           if (!roomStreams.size) streams.delete(code);
-          if (!stopping) publish(records.get(code));
+          if (!stopping && ![...roomStreams].some((open) => open.actorId === actorId)) publish(records.get(code));
         });
         return;
       }
@@ -185,14 +193,14 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
         }
         const commandKey = [actorId, command.id];
         if (received.get(code, ...commandKey)) return json(response, 200, snapshot(record, actorId));
-        const next = structuredClone(record);
+        const next = copyRoomRecord(record);
         const now = Date.now();
         try {
           if (tick(next.room, now)) {
             save(next);
             record = next;
           }
-          const candidate = structuredClone(record);
+          const candidate = record === next ? copyRoomRecord(record) : next;
           if (['lineup', 'simulate'].includes(command.type)) {
             simulationCommand(candidate, actorId, command);
           } else if (command.type === 'standby') {
@@ -255,7 +263,7 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
       const deadlineDue = !record.room.paused && record.room.deadline !== null && now >= record.room.deadline;
       const canTransfer = record.standbyHostId && online.has(record.standbyHostId) && record.standbyHostId !== hostId;
       if (!deadlineDue && !(hostAway && (!record.room.paused || canTransfer))) continue;
-      const next = structuredClone(record);
+      const next = copyRoomRecord(record);
       try {
         if (hostAway) {
           if (!next.room.paused) applyCommand(next.room, next.room.hostId, { type: 'pause' }, now);

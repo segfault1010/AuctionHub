@@ -1,14 +1,15 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  Activity, Monitor, ArrowDownRight, ArrowRight, BarChart3, Check, ChevronLeft, CircleHelp, Clock3, Copy,
+  Activity, Monitor, ArrowDownRight, ArrowRight, BarChart3, Check, ChevronDown, ChevronLeft, CircleHelp, Clock3, Copy,
   Gavel, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
   Trophy, Users, X,
 } from 'lucide-react';
 import { api, RoomApiError, RoomConnectionError, commandId, money, watchRoom, type Catalog, type Command, type Format, type Franchise,
   type Lineup, type Lot, type Player, type Room, type RoomSession, type Send, type Settings,
   type Squad } from './room';
-import { PlayerCard, PlayerDirectory, playerDirectoryUrl } from './players';
+import { PlayerCard, PlayerDirectory, PlayerPortrait, playerDirectoryUrl } from './players';
+import { ThemeSwitch } from './theme';
 import './style.css';
 
 type PlayerIndex = Record<string, Player>;
@@ -21,9 +22,17 @@ const timingFields = [
   ['rtmSeconds', 'RTM decision'], ['nextSeconds', 'Between players'],
 ] as const;
 const sampleSettings: Settings = { timed: true, openSeconds: 15, bidSeconds: 8, rtmSeconds: 15, nextSeconds: 5 };
+const setRoles: Record<string, string> = {
+  BA: 'Batters', AL: 'All-rounders', WK: 'Wicketkeepers', FA: 'Fast bowlers', SP: 'Spinners',
+};
+
+function setDescription(set: string) {
+  const match = /^(U?)(BA|AL|WK|FA|SP)(\d+)$/.exec(set);
+  return match ? (match[1] ? 'Uncapped ' : 'Capped ') + setRoles[match[2]].toLowerCase() + ' ' + match[3] : set;
+}
 
 function Badge({ team }: { team: Pick<Franchise, 'id' | 'color'> }) {
-  return <span className="team-badge" style={{ '--team': team.color } as CSSProperties}>{team.id.toUpperCase()}</span>;
+  return <span className="team-badge" style={{ '--team': team.color } as CSSProperties}><img src={'/teams/' + team.id + '.webp'} alt="" width="32" height="32" />{team.id.toUpperCase()}</span>;
 }
 function Brand({ leave }: { leave?: () => void }) {
   const wordmark = <><span className="brand-mark"><Gavel size={18} /></span><span>AuctionHub</span></>;
@@ -55,7 +64,7 @@ function Home({ catalog, invite, enter, error, busy }: {
   const [timing, setTiming] = useState(sampleSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   return <>
-    <header className="top"><div className="nav layout"><Brand /><a className="nav-directory" href={playerDirectoryUrl()}>Player directory</a></div></header>
+    <header className="top"><div className="nav layout"><Brand /><div className="header-actions"><ThemeSwitch /><a className="nav-directory" href={playerDirectoryUrl()}>Player directory</a></div></div></header>
     <main className="layout home">
       <section className="home-grid">
         <div className="intro">
@@ -138,7 +147,10 @@ function TeamTable({ room, players, send, busy }: { room: Room; players: PlayerI
         </li>)}</ul> : <p className="muted">No players bought yet.</p>}
       </section>}
       <div className="squad-detail"><h3>{active.name} squad</h3>
-        {active.roster.length ? <ul>{active.roster.map((id) => <li key={id}>{players[id]?.name ?? id}<small>{players[id]?.role}{active.retained.includes(id) ? ' · Retained' : ''}</small></li>)}</ul> : <p className="muted">Squad is empty.</p>}
+        {active.roster.length ? <ul>{active.roster.map((id) => <li key={id}>
+          <span className="squad-player">{players[id] && <PlayerPortrait player={players[id]} compact />}{players[id]?.name ?? id}</span>
+          <small>{players[id]?.role}{active.retained.includes(id) ? ' · Retained' : ''}</small>
+        </li>)}</ul> : <p className="muted">Squad is empty.</p>}
       </div>
     </>}
   </section>;
@@ -179,13 +191,14 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
 }) {
   const lot = room.lot!;
   const team = room.teams.find((entry) => entry.id === lot.leaderId);
+  const teamsById = Object.fromEntries(room.teams.map((entry) => [entry.id, entry]));
   const [amount, setAmount] = useState('');
   const lotAction = (type: string, fields?: object) => void send({ type, lotId: lot.id, revision: lot.revision, ...fields });
   const offered = squad?.id === lot.formerTeamId;
   const isLead = squad?.id === lot.leaderId;
   const locked = busy || room.paused;
   return <section className="panel stage">
-    <div className="stage-top"><span><b>Lot {lot.id}</b><i />{lot.set}</span><button className={'icon-button' + (starred ? ' starred' : '')} aria-label={starred ? 'Remove from watchlist' : 'Add to watchlist'} onClick={star}><Star size={19} /></button><Clock room={room} /></div>
+    <div className="stage-top"><span><b>Lot {lot.id}</b><i />{lot.set}<small>{setDescription(lot.set) !== lot.set && setDescription(lot.set)}</small></span><button className={'icon-button' + (starred ? ' starred' : '')} aria-label={starred ? 'Remove from watchlist' : 'Add to watchlist'} onClick={star}><Star size={19} /></button><Clock room={room} /></div>
     <PlayerCard key={player.id} player={player}>
     <div className="bid-box"><div><small>{lot.price ? labels[lot.stage] : 'Reserve price'}</small><strong>{money(lot.price || player.reserve)}</strong>
       {team && <span className="lead-label"><Badge team={team} />{lot.stage === 'sold' ? 'Bought by ' : 'Leading · '}{team.name}</span>}</div>
@@ -213,9 +226,53 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
     </div>
     </PlayerCard>
     {!!lot.bids.length && <div className="bid-history"><strong>Bid activity</strong><div aria-live="polite">
-      {[...lot.bids].reverse().slice(0, 5).map((bid, index) => <span key={lot.bids.length - index}><b>{bid.teamId.toUpperCase()}</b> {money(bid.amount)}{bid.kind !== 'bid' && <small> · {bid.kind.replace(/^rtm/, 'RTM ').replace('sealedPremium', 'sealed premium')}</small>}</span>)}
+      {lot.bids.slice(-5).reverse().map((bid, index) => <span key={lot.bids.length - index}>
+        {teamsById[bid.teamId] ? <Badge team={teamsById[bid.teamId]} /> : <b>{bid.teamId}</b>}
+        {money(bid.amount)}{bid.kind !== 'bid' && <small>{bid.kind.replace(/^rtm/, 'RTM ').replace('sealedPremium', 'sealed premium')}</small>}
+      </span>)}
     </div></div>}
   </section>;
+}
+
+function SetControls({ sets, send, busy, canCall, currentSet }: {
+  sets: NonNullable<Room['upcomingSets']>; send: Send; busy: boolean; canCall: boolean; currentSet?: string;
+}) {
+  const [selected, select] = useState('');
+  const pending = sets.filter((set) => !set.skipped);
+  const next = pending[0];
+  const active = sets.find((set) => set.name === selected) ?? next ?? sets[0];
+  const position = pending.indexOf(active);
+  const edit = (action: string) => {
+    select(active.name);
+    void send({ type: 'editSetPlan', action, set: active.name });
+  };
+  return <details className="set-controls">
+    <summary><b>Auction sets</b><span aria-live="polite">{next ? 'Next · ' + next.name : 'All remaining sets skipped'}</span><ChevronDown size={15} aria-hidden="true" /></summary>
+    <label>Choose a set<select value={active.name} onChange={(event) => select(event.target.value)}>
+      {sets.map((set) => <option key={set.name} value={set.name}>{set.name} · {set.count} left{set.skipped ? ' · Skipped' : ''}</option>)}
+    </select></label>
+    {position >= 0 && <label>Queue position<select value={position + 1} disabled={busy} onChange={(event) => {
+      select(active.name);
+      void send({ type: 'editSetPlan', action: 'position', set: active.name, position: Number(event.target.value) });
+    }}>
+      {pending.map((set, index) => <option key={set.name} value={index + 1}>{index + 1} · {set.name}</option>)}
+    </select></label>}
+    <div className="host-actions">
+      {canCall && <button className="secondary" disabled={busy || active.skipped} onClick={() => edit('call')}>Call this set</button>}
+      <button className="secondary" disabled={busy || position < 1} onClick={() => edit('next')}>Make next</button>
+      <button className="secondary" disabled={busy || position < 1} onClick={() => edit('up')}>Move up</button>
+      <button className="secondary" disabled={busy || position < 0 || position === pending.length - 1} onClick={() => edit('down')}>Move down</button>
+      <button className="secondary" disabled={busy} onClick={() => edit(active.skipped ? 'restore' : 'skip')}>{active.skipped ? 'Restore set' : 'Skip set'}</button>
+    </div>
+    <ol className="set-preview" aria-label="Full set queue">{[...pending, ...sets.filter((set) => set.skipped)].map((set, index) =>
+      <li key={set.name}><button type="button" className="set-row" aria-pressed={active.name === set.name} onClick={() => select(set.name)}>
+        <span className="queue-position">{set.skipped ? '—' : index + 1}</span>
+        <span><strong>{setDescription(set.name)}</strong>{setDescription(set.name) !== set.name && <small>{set.name}</small>}</span>
+        <small>{set.skipped ? 'Skipped · ' : ''}{set.count} left{currentSet === set.name ? ' · On floor' : ''}</small>
+      </button></li>)}</ol>
+    <div className="queue-footer"><p className="muted">Changes apply to upcoming lots. Skipped players are eligible for accelerated nominations.</p>
+      <button className="quiet compact" disabled={busy} onClick={() => void send({ type: 'editSetPlan', action: 'reset' })}>Restore default plan</button></div>
+  </details>;
 }
 
 function HostDesk({ room, send, busy }: { room: Room; send: Send; busy: boolean }) {
@@ -225,9 +282,10 @@ function HostDesk({ room, send, busy }: { room: Room; send: Send; busy: boolean 
   const live = room.phase === 'live' || room.phase === 'nominations';
   const lot = room.lot;
   const settled = !lot || lot.stage === 'sold' || lot.stage === 'unsold';
-  return <section className="panel panel-content host-desk"><div className="section-heading"><h2><Shield size={17} /> Host controls</h2><button className="icon-button" aria-label="Pacing and host settings" onClick={() => toggle(!customize)}><Settings2 size={18} /></button></div>
+  const sets = room.upcomingSets;
+  return <section id="host-controls" className="panel panel-content host-desk"><div className="section-heading"><h2><Shield size={17} /> Host controls</h2><button className="icon-button" aria-label="Pacing and host settings" onClick={() => toggle(!customize)}><Settings2 size={18} /></button></div>
     <div className="host-actions">
-      {room.phase === 'lobby' && <button className="primary" disabled={busy || room.teams.some((entry) => !entry.managerId)} onClick={() => void send({ type: 'start' })}>Start auction <ArrowRight size={16} /></button>}
+      {room.phase === 'lobby' && <button className="primary" disabled={busy || room.teams.some((entry) => !entry.managerId) || (sets !== undefined && !sets.some((set) => !set.skipped))} onClick={() => void send({ type: 'start' })}>Start auction <ArrowRight size={16} /></button>}
       {room.phase === 'lobby' && room.teams.some((entry) => !entry.managerId) && <small className="muted">Every selected franchise needs a manager.</small>}
       {live && <button className="secondary" disabled={busy} onClick={() => void send({ type: room.paused ? 'resume' : 'pause' })}>{room.paused ? 'Resume auction' : 'Pause auction'}</button>}
       {live && (room.deadline !== null || room.pausedRemainingMs !== null) && <button className="secondary" disabled={busy} onClick={() => void send({ type: 'extend', seconds: 10 })}>+10 seconds</button>}
@@ -237,6 +295,8 @@ function HostDesk({ room, send, busy }: { room: Room; send: Send; busy: boolean 
       {room.phase === 'nominations' && <button className="primary" disabled={busy || room.paused} onClick={() => void send({ type: 'beginAccelerated' })}>Start accelerated round</button>}
       {live && settled && <button className="secondary" disabled={busy || room.paused || room.teams.some((team) => team.roster.length < 18)} onClick={() => void send({ type: 'finish' })}>Finish auction</button>}
     </div>
+    {!!sets?.length && <SetControls sets={sets} send={send} busy={busy} currentSet={!settled ? lot?.set : undefined}
+      canCall={room.phase === 'live' && settled && !room.paused} />}
     {lot?.stage === 'open' && lot.price >= 30_000_000 && <form className="inline-form step-form" onSubmit={(event) => { event.preventDefault(); void send({ type: 'increment', amount: Number(increment) * 100_000 }); }}>
       <label>Bid step (₹ lakh)<input type="number" min={20} required value={increment} onChange={(e) => setIncrement(e.target.value)} /></label>
       <button className="secondary" disabled={busy || room.paused}>Set step</button>
@@ -346,8 +406,8 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
     localStorage.setItem('auctionhub-watch-' + room.code, JSON.stringify(next));
   }
   return <>
-    <header className="top"><div className="nav layout"><Brand leave={leave} />
-      <div className="header-actions"><a className="nav-directory" href={playerDirectoryUrl(room.code)}>Players</a><button className="icon-button" aria-label="Auction rules" onClick={() => setHelp(true)}><CircleHelp size={21} /></button>
+    <header className="top room-top"><div className="nav layout"><Brand leave={leave} />
+      <div className="header-actions"><ThemeSwitch /><a className="nav-directory" href={playerDirectoryUrl(room.code)}>Players</a><button className="icon-button" aria-label="Auction rules" onClick={() => setHelp(true)}><CircleHelp size={21} /></button>
         <button className="secondary" onClick={() => {
           const href = new URL(location.href);
           href.search = 'room=' + room.code;
@@ -357,10 +417,15 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
     <main className={'layout room' + (projector ? ' projector' : '')}>
       <button className="quiet back" onClick={leave}><ChevronLeft size={16} /> Room setup</button>
       <div className="room-title"><div><span className="status-line"><span className={connection ? 'status-dot' : 'status-dot offline'} />{connection ? (room.phase === 'lobby' ? 'LOBBY' : room.phase === 'finished' ? 'AUCTION COMPLETE' : 'LIVE ROOM') : 'RECONNECTING'}</span>
-        <h1>{room.mode === 'mega' ? 'Fantasy Mega 2027' : 'IPL 2027 Mini'}</h1><p>Hosted by {host?.name ?? 'Auctioneer'} · Room <b>{room.code}</b>{squad && <> · Managing <b>{squad.id.toUpperCase()}</b></>}</p></div>
+        <h1>{room.mode === 'mega' ? 'Fantasy Mega 2027' : 'IPL 2027 Mini'}</h1><p>Hosted by {host?.name ?? 'Auctioneer'} · Room <b>{room.code}</b></p>
+        {room.nextSet && <p className="room-next">Next lot · {setDescription(room.nextSet)}</p>}</div>
         <div className="header-actions"><button className="secondary" aria-pressed={projector} onClick={() => setProjector(!projector)}><Monitor size={17} /> {projector ? 'Exit projector' : 'Projector'}</button>
         {!projector && <button className="secondary" onClick={() => setShowWatch(true)}><Star size={17} /> Watchlist {watchlist.length > 0 && '(' + watchlist.length + ')'}</button>}</div>
       </div>
+      {!projector && (squad || room.hostId === room.me) && <div className="room-quick">
+        {squad && <div className="manager-seat"><Badge team={squad} /><span><small>Your franchise</small><strong>{squad.name}</strong></span><span><small>Purse</small><strong>{money(squad.purse)}</strong></span><span><small>Squad</small><strong>{squad.roster.length}/25</strong></span></div>}
+        {room.hostId === room.me && <a className="secondary host-jump" href="#host-controls"><Shield size={16} /> Host controls</a>}
+      </div>}
       {error && <p className="error room-error" role="alert">{error}</p>}
       {room.phase !== 'lobby' && room.phase !== 'finished' && (!room.hostOnline || room.paused) && <div className="banner" role="status">{room.paused ? 'The auction is paused.' : 'The host is reconnecting.'}</div>}
       <div className="room-grid">
@@ -376,7 +441,7 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
                 return <small className="muted">{money(retainedCost * 10_000_000)} deduction · {6 - ids.length} RTM slots remaining</small>;
               }} />
           </section>}
-          {room.phase === 'live' && player && <Stage key={room.lot?.id + ':' + room.lot?.stage} room={room} player={player} squad={projector ? undefined : squad} send={send} busy={busy} starred={watchlist.includes(player.id)} star={() => toggleWatch(player.id)} />}
+          {room.phase === 'live' && player && <Stage key={room.lot?.id} room={room} player={player} squad={projector ? undefined : squad} send={send} busy={busy} starred={watchlist.includes(player.id)} star={() => toggleWatch(player.id)} />}
           {room.phase === 'live' && !player && <section className="panel panel-content"><h2>Waiting for the next lot</h2><p className="muted">The next drawn player appears here.</p></section>}
           {room.phase === 'nominations' && <section className="panel panel-content"><div className="section-heading"><h2>Accelerated nominations</h2><span>{room.nominationPool.length} available</span></div>
             <p>Nominate unsold or uncalled players you want to bring to the floor.</p>
@@ -441,6 +506,9 @@ function App() {
     const controller = new AbortController();
     let retry: number | undefined;
     let delay = 1000;
+    let pollVersion: string | undefined;
+    let phase: Room['phase'] = 'lobby';
+    let simulationComplete = false;
     const rootPath = 'rooms/' + credentials.code;
     let rosterLoaded = false;
     let rosterLoading = false;
@@ -459,20 +527,29 @@ function App() {
     loadRoster();
 
     async function listen() {
+      retry = undefined;
+      const startedAt = performance.now();
       try {
-        let pollDelay = 950;
-        const delivery = await watchRoom(credentials!, controller.signal, (state) => {
+        const result = await watchRoom(credentials!, controller.signal, (state) => {
           if (controller.signal.aborted) return;
-          if (state.phase === 'lobby' || state.phase === 'finished') pollDelay = 5_000;
-          if (state.simulation?.status === 'complete') pollDelay = 15_000;
+          phase = state.phase;
+          simulationComplete = state.simulation?.status === 'complete';
           receive(state);
           setConnected(true);
           setConnectionError('');
           loadRoster();
           delay = 1000;
-        });
-        if (delivery === 'poll') {
-          if (!controller.signal.aborted) retry = window.setTimeout(() => void listen(), pollDelay);
+        }, pollVersion);
+        if (result.delivery === 'poll' && !controller.signal.aborted) {
+          pollVersion = result.version;
+          setConnected(true);
+          setConnectionError('');
+          loadRoster();
+          delay = 1000;
+          const interval = simulationComplete ? 15_000 : phase === 'finished' ? 5_000
+            : document.hidden ? 2_500 : phase === 'lobby' ? 1_200 : 550;
+          const elapsed = performance.now() - startedAt;
+          retry = window.setTimeout(() => void listen(), Math.max(125, interval - elapsed) + Math.random() * 100);
           return;
         }
       } catch (problem) {
@@ -487,8 +564,18 @@ function App() {
       retry = window.setTimeout(() => void listen(), delay + Math.random() * 300);
       delay = Math.min(30_000, delay * 2);
     }
+    function refreshVisibleRoom() {
+      if (document.hidden || retry === undefined || pollVersion === undefined) return;
+      window.clearTimeout(retry);
+      void listen();
+    }
+    document.addEventListener('visibilitychange', refreshVisibleRoom);
     void listen();
-    return () => { controller.abort(); window.clearTimeout(retry); };
+    return () => {
+      controller.abort();
+      window.clearTimeout(retry);
+      document.removeEventListener('visibilitychange', refreshVisibleRoom);
+    };
   }, [credentials]);
 
   async function enter(path: string, body: unknown) {

@@ -1,9 +1,9 @@
 import { BlobPreconditionFailedError, BlobStoreSuspendedError, get, put } from '@vercel/blob';
 import { randomBytes } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { catalogAsOf, catalogSources, catalogVersion, players, teams } from '../data/catalog.mjs';
+import { catalogAsOf, catalogSources, catalogVersion, players, roomPlayerProfiles, teams } from '../data/catalog.mjs';
 import { applyCommand, createRoom, defaultSettings, tick } from '../server/auction.mjs';
-import { authenticate, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, withRoomDeadline } from '../server/room-service.mjs';
+import { authenticate, copyRoomRecord, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, withRoomDeadline } from '../server/room-service.mjs';
 import { simulate, suggestLineup } from '../server/simulation.mjs';
 import { mergePresence, presenceTiming, readPresence, updatePresence } from '../server/hosted-presence.mjs';
 import { isSupabaseRoom, readSupabaseRoom, supabaseConfigured, writeSupabaseRoom } from '../server/hosted-supabase.mjs';
@@ -12,6 +12,7 @@ const access = 'private';
 const pathFor = (code) => `auctionhub/rooms/${code}.json`;
 const catalog = { players, teams };
 const pollSnapshots = new Map();
+const pendingPolls = new Map();
 
 async function readRoom(code, abortSignal, revalidate = false) {
   const cached = revalidate ? pollSnapshots.get(code) : undefined;
@@ -21,7 +22,7 @@ async function readRoom(code, abortSignal, revalidate = false) {
   if (revalidate && state.etag && state.etag !== cached?.etag && !abortSignal.aborted) {
     pollSnapshots.delete(code);
     if (pollSnapshots.size >= 32) pollSnapshots.delete(pollSnapshots.keys().next().value);
-    pollSnapshots.set(code, { record: structuredClone(state.record), etag: state.etag });
+    pollSnapshots.set(code, { record: copyRoomRecord(state.record), etag: state.etag });
   }
   return state;
 }
@@ -32,7 +33,7 @@ async function readBlobRoom(code, abortSignal, cached) {
     pollSnapshots.delete(code);
     throw new RequestError(404, 'Room code not found.');
   }
-  if (blob.statusCode === 304 && cached) return { record: structuredClone(cached.record), etag: cached.etag };
+  if (blob.statusCode === 304 && cached) return cached;
   const body = Buffer.from(await new Response(blob.stream).arrayBuffer());
   const jsonBytes = blob.blob.contentType === 'application/gzip' ? gunzipSync(body) : body;
   const record = JSON.parse(jsonBytes.toString('utf8'));
@@ -44,13 +45,13 @@ function transientBlobFailure(error) {
   return /^(.*Failed to fetch blob: (429|5[0-9]{2})|fetch failed)/i.test(error.message ?? '');
 }
 
-async function readPollRoom(code, parentSignal) {
+async function fetchPollRoom(code) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const signal = AbortSignal.any([parentSignal, AbortSignal.timeout(attempt === 0 ? 2_500 : 4_000)]);
+    const signal = AbortSignal.timeout(attempt === 0 ? 2_500 : 4_000);
     try {
       return await settleBeforeAbort(signal, () => readRoom(code, signal, true));
     } catch (error) {
-      if (parentSignal.aborted || error instanceof RequestError) throw error;
+      if (error instanceof RequestError) throw error;
       if (!signal.aborted && !transientBlobFailure(error)) throw error;
       if (attempt === 1) {
         console.warn('Room poll exhausted two storage read attempts');
@@ -61,10 +62,21 @@ async function readPollRoom(code, parentSignal) {
   }
 }
 
+async function readPollRoom(code, signal) {
+  let pending = pendingPolls.get(code);
+  if (!pending) {
+    pending = fetchPollRoom(code).finally(() => pendingPolls.delete(code));
+    pendingPolls.set(code, pending);
+  }
+  const { record } = await settleBeforeAbort(signal, () => pending);
+  // Presence is the only part of the shared storage response that a poll updates.
+  return { ...record, presence: { ...record.presence } };
+}
+
 async function writeRoom(record, abortSignal, etag) {
   abortSignal.throwIfAborted();
   if (isSupabaseRoom(record.room.code)) return writeSupabaseRoom(record, abortSignal, etag);
-  await put(pathFor(record.room.code), gzipSync(JSON.stringify(record)), {
+  await put(pathFor(record.room.code), gzipSync(JSON.stringify(record), { level: 1 }), {
     access, contentType: 'application/gzip', addRandomSuffix: false, abortSignal,
     ...(etag ? { allowOverwrite: true, ifMatch: etag } : {}),
   });
@@ -93,6 +105,19 @@ function connected(record, now) {
 
 function snapshot(record, actorId, now) {
   return roomView(record, actorId, connected(record, now));
+}
+
+function pollResponse(request, response, record, actorId) {
+  const online = connected(record, Date.now());
+  const presence = record.members.map(({ id }) => Number(online.has(id))).join('');
+  // This is only compared after authentication. Polls still revalidate storage and handle timers.
+  const version = record.sequence + '-' + presence;
+  response.setHeader('X-AuctionHub-Version', version);
+  if (request.headers['x-auctionhub-version'] === version) {
+    response.writeHead(204, { 'Cache-Control': 'no-store' });
+    return response.end();
+  }
+  return json(response, 200, roomView(record, actorId, online));
 }
 
 function advance(record, now, presenceVerified) {
@@ -174,41 +199,50 @@ async function handle(request, response, abortSignal, route) {
   if (method === 'GET' && ['players', 'lineup'].includes(action)) {
     const { record } = await readRoom(code, abortSignal);
     const actorId = authenticate(request, record);
+    if (action === 'players') return json(response, 200, roomPlayerProfiles(record.room.players));
     const frozenPlayers = Object.values(record.room.players);
-    if (action === 'players') return json(response, 200, frozenPlayers);
     const team = record.room.teams.find((entry) => entry.managerId === actorId);
     if (!team || record.room.phase !== 'finished') throw new RequestError(409, 'Lineup selection opens after the auction.');
     return json(response, 200, record.lineups[team.id] ?? suggestLineup({ team, players: frozenPlayers }) ?? { xi: [], impact: null });
   }
 
   if (method === 'GET' && (!action || action === 'events')) {
-    const { record } = await readPollRoom(code, abortSignal);
+    const record = await readPollRoom(code, abortSignal);
     const actorId = authenticate(request, record);
     const timing = presenceTiming(record.room.phase);
     const observed = await readPresence(code, timing, abortSignal);
     mergePresence(record, observed);
     await updatePresence(record, actorId, timing, abortSignal);
-    const refresh = current => {
+    const advanceIfDue = current => {
       authenticate(request, current);
       mergePresence(current, observed);
       current.presence[actorId] = Math.max(current.presence[actorId] ?? 0, record.presence[actorId] ?? 0);
       const now = Date.now();
       const changed = advance(current, now, observed.verified && timing === presenceTiming(current.room.phase));
       if (changed) current.sequence += 1;
-      return { changed, value: snapshot(current, actorId, now) };
+      return changed;
     };
-    const committed = snapshot(record, actorId, Date.now());
-    if (!refresh(record).changed) return json(response, 200, committed);
+    const now = Date.now();
+    const { room, standbyHostId } = record;
+    const online = connected(record, now);
+    const hostAway = observed.verified && !online.has(room.hostId);
+    const clockDue = !room.paused && room.deadline !== null && now >= room.deadline;
+    const transferDue = standbyHostId && standbyHostId !== room.hostId && online.has(standbyHostId);
+    const transitionDue = (room.phase === 'live' || room.phase === 'nominations')
+      && (hostAway ? !room.paused || transferDue : clockDue);
+    if (!transitionDue) return pollResponse(request, response, record, actorId);
 
     // Only a clock transition writes the shared auction record from a poll.
     const signal = AbortSignal.any([abortSignal, AbortSignal.timeout(2_500)]);
     try {
-      const state = await settleBeforeAbort(signal, () => changeRoom(code, signal, refresh));
-      return json(response, 200, state);
+      const updated = await settleBeforeAbort(signal, () => changeRoom(code, signal, current => ({
+        changed: advanceIfDue(current), value: current,
+      })));
+      return pollResponse(request, response, updated, actorId);
     } catch (error) {
       if (abortSignal.aborted || (!signal.aborted && error.status !== 409 && !transientBlobFailure(error))) throw error;
       console.info('Room poll returned the committed snapshot while a refresh was pending');
-      return json(response, 200, committed);
+      return pollResponse(request, response, record, actorId);
     }
   }
 
@@ -228,7 +262,7 @@ async function handle(request, response, abortSignal, route) {
     if (advanced) record.sequence += 1;
     const key = actorId + ':' + command.id;
     if (Object.hasOwn(record.receipts, key)) return { changed: advanced, value: { room: snapshot(record, actorId, now) } };
-    const candidate = structuredClone(record);
+    const candidate = copyRoomRecord(record);
     try {
       if (['lineup', 'simulate'].includes(command.type)) {
         simulationCommand(candidate, actorId, command);

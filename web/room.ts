@@ -32,6 +32,8 @@ export type Room = {
   catalogAsOf: string; settings: Settings; teams: Squad[]; members: Member[]; lot: Lot | null;
   results: Sale[]; deadline: number | null; paused: boolean; pausedRemainingMs: number | null;
   pool: string[]; nominationPool: string[]; nominations: Record<string, string[]>;
+  nextSet?: string | null;
+  upcomingSets?: { name: string; count: number; skipped: boolean }[];
   simulation?: Simulation; lineups: Record<string, Lineup>;
 };
 export type Catalog = { teams: Franchise[]; catalogAsOf: string; defaultSettings: Settings };
@@ -64,6 +66,7 @@ export async function watchRoom(
   credentials: { code: string; token: string },
   signal: AbortSignal,
   receive: (room: Room) => void,
+  version?: string,
 ) {
   const initialResponse = new AbortController();
   const networkSignal = AbortSignal.any([signal, initialResponse.signal]);
@@ -71,17 +74,20 @@ export async function watchRoom(
   let response: Response;
   try {
     response = await fetch('/api/rooms/' + credentials.code + '/events', {
-      headers: { Authorization: 'Bearer ' + credentials.token }, signal: networkSignal,
+      headers: { Authorization: 'Bearer ' + credentials.token, ...(version ? { 'X-AuctionHub-Version': version } : {}) },
+      signal: networkSignal,
     });
     if (!response.ok) {
       const data = await response.json().catch(() => null);
       const seconds = Number(response.headers.get('retry-after'));
       throw new RoomConnectionError(data?.error ?? 'Lost the live connection.', Number.isFinite(seconds) ? seconds * 1000 : 0);
     }
+    const nextVersion = response.headers.get('X-AuctionHub-Version') ?? undefined;
+    if (response.status === 204) return { delivery: 'poll', version: nextVersion } as const;
     if (!response.body) throw new Error('Lost the live connection.');
     if (response.headers.get('content-type')?.includes('application/json')) {
       receive(await response.json() as Room);
-      return 'poll';
+      return { delivery: 'poll', version: nextVersion } as const;
     }
   } finally {
     window.clearTimeout(timer);
@@ -97,7 +103,7 @@ export async function watchRoom(
       end = buffer.indexOf('\n\n');
     }
   }
-  return 'stream';
+  return { delivery: 'stream' } as const;
 }
 
 const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2, minimumFractionDigits: 0 });

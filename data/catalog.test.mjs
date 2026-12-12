@@ -50,7 +50,7 @@ test('IPL career, domestic debutant and current form records carry source covera
       assert.ok(record.from <= record.to);
       assert.ok(record.source.startsWith('https://cricsheet.org/'));
     }
-    if (player.photo) assert.ok(player.photoCredit.artist && player.photoCredit.licenseUrl && player.photoCredit.source);
+    if (player.photo) assert.ok(player.photoCredit.artist && player.photoCredit.source);
   }
 });
 
@@ -63,7 +63,7 @@ test('the player directory covers every catalog identity and publishes real form
   assert.ok(formats.has('First-class') && formats.has('List A') && formats.has('T20I'));
   assert.ok(players.filter(player => player.photo).length > 29);
   for (const player of players.filter(candidate => candidate.photo)) {
-    assert.ok(player.photoCredit?.artist && player.photoCredit?.licenseUrl && player.photoCredit?.source);
+    assert.ok(player.photoCredit?.artist && player.photoCredit?.source);
   }
 });
 
@@ -73,8 +73,22 @@ test('credited portraits are bundled in the public directory', () => {
     assert.equal(portrait.photo, '/portraits/' + id + '.webp');
     assert.ok(existsSync(new URL('../public' + portrait.photo, import.meta.url)), id);
     assert.ok(portrait.originalPhoto?.startsWith('https://'));
+    assert.ok(portrait.photoCredit?.licenseUrl);
   }
-  for (const player of players.filter(candidate => candidate.photo)) {
+  for (const player of players.filter(candidate => candidate.photo?.startsWith('/'))) {
     assert.equal(player.photo, portraits[player.id]?.photo, player.name);
+  }
+  const linked = JSON.parse(readFileSync(new URL('linked-portraits.json', import.meta.url), 'utf8'));
+  const playersById = new Map(players.map(player => [player.id, player]));
+  const imageUrls = new Set();
+  for (const [id, [provider, url, source]] of Object.entries(linked)) {
+    const player = playersById.get(id);
+    assert.equal(player?.photo, url, id);
+    assert.equal(player.photoCredit.artist, provider);
+    assert.equal(player.photoCredit.source, source);
+    assert.match(source, /^https:\/\/(www\.cricbuzz\.com\/(profiles|cricket-news)|www\.espncricinfo\.com\/cricketers)\//);
+    assert.match(url, /^https:\/\/(static\.cricbuzz\.com|a\.espncdn\.com)\//);
+    assert.ok(!imageUrls.has(url), id);
+    imageUrls.add(url);
   }
 });

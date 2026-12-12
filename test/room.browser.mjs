@@ -29,7 +29,7 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   });
   t.after(() => browser.close());
   const host = await browser.newPage({ viewport: { width: 1365, height: 900 } });
-  const guest = await browser.newPage({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
+  const guest = await browser.newPage({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true, colorScheme: 'light' });
   const runtimeErrors = [];
   for (const page of [host, guest]) {
     page.setDefaultTimeout(9_000);
@@ -52,8 +52,8 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   assert.match(await portrait.getAttribute('src'), /^\/portraits\/virat-kohli\.webp$/);
   await directoryPage.getByRole('combobox', { name: 'Stat format' }).selectOption({ label: 'Recent T20' });
   if (capture) await directoryPage.screenshot({ path: join(capture, 'directory.png') });
-  await directoryPage.getByRole('textbox', { name: 'Search players' }).fill('Manvanth Kumar');
-  await directoryPage.getByRole('heading', { name: 'Manvanth Kumar', exact: true }).waitFor();
+  await directoryPage.getByRole('textbox', { name: 'Search players' }).fill('Jitender Pal');
+  await directoryPage.getByRole('heading', { name: 'Jitender Pal', exact: true }).waitFor();
   await directoryPage.getByText('Photo unavailable', { exact: true }).waitFor();
   await directoryPage.close();
   await host.getByLabel('Display name').fill('Auctioneer');
@@ -73,8 +73,29 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await host.getByRole('button', { name: 'Yours', exact: true }).waitFor();
   await guest.getByRole('button', { name: 'Claim', exact: true }).click();
 
+  await host.getByText('Auction sets', { exact: true }).click();
+  assert.ok(await host.getByRole('list', { name: 'Full set queue' }).getByRole('listitem').count() > 4);
+  const setPicker = host.getByLabel('Choose a set');
+  await setPicker.selectOption('BA1');
+  await host.getByRole('button', { name: 'Move down', exact: true }).click();
+  await awaitText(host, 'Next · AL1');
+  await host.getByRole('button', { name: 'Move up', exact: true }).click();
+  await awaitText(host, 'Next · BA1');
+  await host.getByRole('button', { name: 'Skip set', exact: true }).click();
+  await awaitText(host, 'Next · AL1');
+  await host.getByRole('button', { name: 'Restore set', exact: true }).click();
+  await awaitText(host, 'Next · BA1');
+  await setPicker.selectOption('AL1');
+  await host.getByRole('button', { name: 'Make next', exact: true }).click();
+  await awaitText(host, 'Next · AL1');
   await host.getByRole('button', { name: 'Start auction' }).click();
   await guest.getByRole('button', { name: /^Bid ₹/ }).waitFor();
+  assert.match(await guest.locator('.stage-top').innerText(), /AL1/);
+  await awaitText(guest, 'Next lot · Capped all-rounders 1');
+  await guest.getByRole('button', { name: 'Dark mode' }).click();
+  assert.equal(await guest.locator('html').getAttribute('data-theme'), 'dark');
+  await guest.locator('.manager-seat img').evaluate((image) => image.decode());
+  assert.equal(await guest.getByText('Auction sets', { exact: true }).count(), 0);
   const purchases = guest.getByRole('region', { name: 'Gujarat Titans purchases' });
   await purchases.getByText('No players bought yet.', { exact: true }).waitFor();
   const playerName = await guest.locator('.stage h2').innerText();
@@ -116,6 +137,14 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await host.getByRole('region', { name: 'Gujarat Titans purchases' })
     .getByRole('listitem').filter({ hasText: playerName }).waitFor();
 
+  await host.getByText('Auction sets', { exact: true }).click();
+  await awaitText(host, 'Next · AL1');
+  await setPicker.selectOption('BA1');
+  await host.getByRole('button', { name: 'Call this set', exact: true }).click();
+  await guest.getByRole('button', { name: /^Bid ₹/ }).waitFor();
+  assert.match(await guest.locator('.stage-top').innerText(), /BA1/);
+  await host.getByRole('button', { name: 'Close bidding' }).click();
+  await awaitText(guest, 'UNSOLD');
   await host.getByRole('button', { name: 'Finish auction' }).click();
   await host.getByRole('button', { name: 'Simulate tournament' }).click();
   await awaitText(host, '2,000 seasons');

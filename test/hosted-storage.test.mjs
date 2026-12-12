@@ -38,14 +38,14 @@ test('hosted rooms revalidate polls, keep updates conditional, and report Blob s
   const stored = { room, sequence: 1, presence: { [value.id]: now }, members: [value], lineups: {}, receipts: {} };
   const blobHeaders = { 'content-type': 'application/json', etag: '"v1"' };
 
-  async function request(method, url, body) {
+  async function request(method, url, body, extraHeaders) {
     const response = {
       headers: {},
       setHeader(name, value) { this.headers[name] = value; },
       writeHead(status) { this.status = status; },
-      end(raw) { this.body = JSON.parse(raw); this.writableEnded = true; },
+      end(raw) { this.body = raw && JSON.parse(raw); this.writableEnded = true; },
     };
-    await handler({ method, url, body, headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' } }, response);
+    await handler({ method, url, body, headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', ...extraHeaders } }, response);
     return response;
   }
 
@@ -67,6 +67,20 @@ test('hosted rooms revalidate polls, keep updates conditional, and report Blob s
   assert.equal(unchanged.body.me, value.id);
   assert.equal(unchanged.body.hostOnline, true);
   assert.equal(dispatch.mock.callCount() - beforeLobbyPoll, 1);
+
+  const version = initial.headers['X-AuctionHub-Version'];
+  assert.ok(version);
+  const beforeConcurrentPolls = dispatch.mock.callCount();
+  data.intercept({ path: blobPath + '?cache=0', method: 'GET', headers: { 'if-none-match': '"v1"' } })
+    .reply(304, '', { headers: { etag: '"v1"' } }).delay(20);
+  const [first, second] = await Promise.all([
+    request('GET', events, undefined, { 'x-auctionhub-version': version }),
+    request('GET', events, undefined, { 'x-auctionhub-version': version }),
+  ]);
+  assert.equal(first.status, 204);
+  assert.equal(second.status, 204);
+  assert.equal(first.body, undefined);
+  assert.equal(dispatch.mock.callCount() - beforeConcurrentPolls, 1);
 
   currentTime += 9_000;
   const started = { ...stored, room: { ...room, phase: 'live' }, sequence: 2 };

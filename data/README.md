@@ -9,6 +9,8 @@ The snapshot is dated 10 December 2026. It includes the 282 rows in the 3 Decemb
 
 Role, country, and capped status for the fantasy-only rows use curated values. Team colors are app accent colors.
 
+Fantasy Mega follows the [published IPL 2025 Mega Auction set order](https://www.iplt20.com/cms/files/jot2qw8s50z1/6E2lO7kLr5D84oVOWK5ObY/528abc7f4c308e5454e22988a2081107/IPL_2025_Auction_List_Nov_19.pdf). Two marquee sets come first, followed by capped and uncapped role groups. The first two role blocks use the published set sizes where the game pool has enough eligible players. The game builds the groups from its own snapshot. The host can adjust upcoming sets in either format.
+
 ## Player statistics
 
 [Cricsheet](https://cricsheet.org/) supplies IPL, domestic and international T20 ball-by-ball data under the [Open Data Commons Attribution License](https://cricsheet.org/licensing/). [Archive coverage](https://cricsheet.org/coverage/) varies by competition and year. Career figures aggregate available IPL games or covered domestic T20 games. The player card also shows verified List A, first-class and T20I records when covered. T20 form uses available games in the 365 days up to the snapshot date. Each aggregate records its observed dates and competitions. The mini shortlist separately publishes career and prior-season IPL appearance totals. Some shortlisters have no verified match record in these archives. The simulator uses its role baseline when it lacks usable T20 data.
@@ -28,4 +30,4 @@ node --test data/catalog.test.mjs
 
 ## Portraits
 
-`public/portraits` contains the resized WebP portraits served by the app. Add licensed photos there and record the public path, original Wikimedia Commons URL, credit and license link in `portraits.json`. Players without a licensed photo or whose image fails to load show a labeled initials placeholder. The player directory contains the full roster independently of live-room storage.
+`public/portraits` contains resized Wikimedia Commons images. `portraits.json` records the local path, original URL, credit, and license where applicable. `linked-portraits.json` records externally hosted headshots, their providers, and their player profile pages. ESPNcricinfo identities were matched using the checked IDs in `espn-headshots.json` and the [Cricsheet Register](https://cricsheet.org/register/). Cricbuzz images come from player profiles and published [IPL](https://www.cricbuzz.com/cricket-series/9241/indian-premier-league-2026/matches), [Syed Mushtaq Ali Trophy](https://www.cricbuzz.com/cricket-series/12420/syed-mushtaq-ali-trophy-elite-2026/matches), and [Under-19 World Cup](https://www.cricbuzz.com/cricket-series/11209/icc-under-19-world-cup-2026/matches) squad pages. The images remain hosted by their providers. Players without a verified photo, or whose photo fails to load, show their initials. The player directory includes the full roster.

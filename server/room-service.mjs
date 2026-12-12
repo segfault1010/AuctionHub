@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { nextAuctionSet, upcomingAuctionSets } from './auction.mjs';
 import { suggestLineup, validateLineup } from './simulation.mjs';
 
 export const inviteAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -81,23 +82,34 @@ export function newMember(name) {
   return { token, value: { id: randomUUID(), name: name.trim(), hash: tokenHash(token) } };
 }
 
+export function copyRoomRecord(record) {
+  const { players, sets, results, ...mutableRoom } = record.room;
+  const copy = structuredClone({ ...record, room: mutableRoom });
+  // Catalog entries, set definitions and completed sales are immutable within a room.
+  Object.assign(copy.room, { players, sets, results: [...results] });
+  return copy;
+}
+
 export function roomView(record, actorId, connectedIds) {
-  const { players: _players, sets: _sets, queue: _queue, ...publicState } = record.room;
-  const state = structuredClone(publicState);
-  const live = state.lot;
-  if (live?.sealedOffers) {
-    live.sealedSubmitted = Object.keys(live.sealedOffers);
-    delete live.sealedOffers;
+  const {
+    players: _players, sets: _sets, queue: _queue, setOrder: _order, skippedSets: _skipped,
+    lot, nominations, ...state
+  } = record.room;
+  let publicLot = lot;
+  if (lot?.sealedOffers) {
+    const { sealedOffers, ...details } = lot;
+    publicLot = { ...details, sealedSubmitted: Object.keys(sealedOffers) };
   }
-  if (state.phase === 'nominations') {
-    const team = state.teams.find((item) => item.managerId === actorId);
-    state.nominations = team ? { [team.id]: state.nominations[team.id] ?? [] } : {};
-  }
+  const team = state.phase === 'nominations' && state.teams.find((item) => item.managerId === actorId);
   const hostOnline = connectedIds.has(state.hostId);
   return {
-    ...state, sequence: record.sequence, serverNow: Date.now(),
+    ...state, lot: publicLot,
+    nominations: state.phase === 'nominations' ? (team ? { [team.id]: nominations[team.id] ?? [] } : {}) : nominations,
+    nextSet: nextAuctionSet(record.room),
+    sequence: record.sequence, serverNow: Date.now(),
     catalogVersion: record.dataVersion, catalogAsOf: record.dataAsOf,
     me: actorId,
+    ...(actorId === state.hostId ? { upcomingSets: upcomingAuctionSets(record.room) } : {}),
     members: record.members.map(({ id, name }) => ({ id, name, connected: connectedIds.has(id) })),
     hostOnline, standbyHostId: record.standbyHostId,
     simulation: record.simulation,
