@@ -4,6 +4,7 @@ import { SCORING_PRIORS } from './simulation-priors.mjs';
 export const MODEL_VERSION = 't20-1.0.0';
 
 const LIMIT = 120;
+const XI_OVERSEAS_LIMIT = 4;
 const PHASE = ['powerplay', 'middle', 'death'];
 const BOWLING_ROLES = new Set(['Bowler', 'All-rounder']);
 const canBowl = player => BOWLING_ROLES.has(player.role);
@@ -28,7 +29,10 @@ function resolveLineup(team, playerIndex, lineup) {
   if (xi.some(player => !player || !owned.has(player.id))) {
     throw new Error('Every lineup player must belong to the squad.');
   }
-  if (overseas(xi) > 4) throw new Error('The starting XI can include at most four overseas players.');
+  const overseasStarters = overseas(xi);
+  if (overseasStarters > XI_OVERSEAS_LIMIT) {
+    throw new Error(`Your starting XI has ${overseasStarters} overseas players. The limit is ${XI_OVERSEAS_LIMIT}.`);
+  }
   if (!lineup.impact) {
     validateFielding(xi);
     return { xi, changed: null };
@@ -39,7 +43,7 @@ function resolveLineup(team, playerIndex, lineup) {
   if (!incoming || !owned.has(incoming.id) || lineup.xi.includes(incoming.id) || outgoingIndex < 0) {
     throw new Error('Choose a squad reserve and a starting XI player for the Impact substitution.');
   }
-  if (incoming.overseas && overseas(xi) === 4) {
+  if (incoming.overseas && overseasStarters === XI_OVERSEAS_LIMIT) {
     throw new Error('With four overseas starters, the Impact Player must be Indian.');
   }
   const changed = [...xi];
@@ -80,7 +84,7 @@ function suggest(team, index) {
   const choices = new Map([['0/0/0/0', { picked: [], foreign: 0, keepers: 0, bowlers: 0, value: 0 }]]);
   for (const player of squad) {
     for (const current of [...choices.values()]) {
-      if (current.picked.length === 11 || (player.overseas && current.foreign === 4)) continue;
+      if (current.picked.length === 11 || (player.overseas && current.foreign === XI_OVERSEAS_LIMIT)) continue;
       const next = {
         picked: [...current.picked, player],
         foreign: current.foreign + Number(Boolean(player.overseas)),
@@ -101,7 +105,7 @@ function suggest(team, index) {
   let impact = null;
   let improvement = 0.06;
   for (const incoming of squad.filter(player => canBowl(player) && !xi.includes(player.id))) {
-    if (incoming.overseas && best.foreign === 4) continue;
+    if (incoming.overseas && best.foreign === XI_OVERSEAS_LIMIT) continue;
     for (const outgoing of best.picked) {
       if (canKeep(outgoing) && !best.picked.some(player => player !== outgoing && canKeep(player))) continue;
       const gain = canBowl(outgoing)

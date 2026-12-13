@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { once } from 'node:events';
@@ -76,25 +76,27 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await offlinePortraitPage.close();
   await host.getByLabel('Display name').fill('Auctioneer');
   await host.getByRole('button', { name: /2027 Mini/ }).click();
-  await host.getByRole('button', { name: 'Mumbai Indians', exact: true }).click();
-  await host.getByRole('button', { name: 'Gujarat Titans', exact: true }).click();
   await host.getByRole('button', { name: 'Auction timings' }).click();
   await host.getByLabel('Timed auction').uncheck();
   await host.getByRole('button', { name: 'Create auction room' }).click();
   await host.getByRole('heading', { name: 'IPL 2027 Mini' }).waitFor();
+  await awaitText(host, '0/10 claimed');
+  assert.ok(await host.getByRole('button', { name: 'Start auction' }).isDisabled());
 
   await guest.goto(host.url());
   await guest.getByLabel('Display name').fill('Guest manager');
   await guest.getByRole('button', { name: 'Join auction room' }).click();
   await guest.getByRole('heading', { name: 'IPL 2027 Mini' }).waitFor();
-  await host.getByRole('button', { name: 'Claim', exact: true }).first().click();
+  await host.locator('.franchise-row').filter({ hasText: 'Chennai Super Kings' }).getByRole('button', { name: 'Claim' }).click();
   await host.getByRole('button', { name: 'Yours', exact: true }).waitFor();
-  await guest.getByRole('button', { name: 'Claim', exact: true }).click();
+  assert.ok(await host.getByRole('button', { name: 'Start auction' }).isDisabled());
+  await guest.locator('.franchise-row').filter({ hasText: 'Gujarat Titans' }).getByRole('button', { name: 'Claim' }).click();
 
   await host.getByText('Auction sets', { exact: true }).click();
   assert.ok(await host.getByRole('list', { name: 'Full set queue' }).getByRole('listitem').count() > 4);
   const setPicker = host.getByLabel('Choose a set');
   await setPicker.selectOption('BA1');
+  assert.ok(await host.getByRole('region', { name: 'Players in Capped batters 1' }).getByRole('listitem').count() > 0);
   await host.getByRole('button', { name: 'Move down', exact: true }).click();
   await awaitText(host, 'Next · AL1');
   await host.getByRole('button', { name: 'Move up', exact: true }).click();
@@ -108,14 +110,20 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await awaitText(host, 'Next · AL1');
   await host.getByRole('button', { name: 'Start auction' }).click();
   await guest.getByRole('button', { name: /^Bid ₹/ }).waitFor();
+  assert.equal(await guest.locator('.franchise-row').count(), 2);
   assert.match(await guest.locator('.stage-top').innerText(), /AL1/);
   await awaitText(guest, 'Next lot · Capped all-rounders 1');
   await guest.getByRole('button', { name: 'Dark mode' }).click();
   assert.equal(await guest.locator('html').getAttribute('data-theme'), 'dark');
   await guest.locator('.manager-seat img').evaluate((image) => image.decode());
   assert.equal(await guest.getByText('Auction sets', { exact: true }).count(), 0);
-  const purchases = guest.getByRole('region', { name: 'Gujarat Titans purchases' });
+  const gujaratDesk = guest.locator('.franchise-info').filter({ hasText: 'Gujarat Titans' });
+  await gujaratDesk.click();
+  const gujaratSquad = guest.getByRole('dialog', { name: 'Gujarat Titans squad' });
+  const purchases = gujaratSquad.getByRole('region', { name: 'Gujarat Titans purchases' });
   await purchases.getByText('No players bought yet.', { exact: true }).waitFor();
+  await gujaratSquad.locator('.team-badge img').evaluate((image) => image.decode());
+  await guest.keyboard.press('Escape');
   const playerName = await guest.locator('.stage h2').innerText();
   const bidLabel = await guest.getByRole('button', { name: /^Bid ₹/ }).textContent();
   assert.match(bidLabel, /₹/);
@@ -131,12 +139,15 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await host.getByRole('button', { name: 'Close bidding' }).click();
   await guest.getByRole('heading', { name: /auction ledger/i }).waitFor();
   await awaitText(guest, 'SOLD');
+  await gujaratDesk.click();
   const purchase = purchases.getByRole('listitem').filter({ hasText: playerName });
   await purchase.getByText(bidLabel.replace(/^Bid\s+/, ''), { exact: true }).waitFor();
   assert.equal(await purchases.getByRole('listitem').count(), 1);
+  await gujaratSquad.getByRole('button', { name: 'Close dialog' }).click();
   await guest.locator('.franchise-info').filter({ hasText: 'Chennai Super Kings' }).click();
   await guest.getByRole('region', { name: 'Chennai Super Kings purchases' })
     .getByText('No players bought yet.', { exact: true }).waitFor();
+  await guest.keyboard.press('Escape');
   const savedUrl = host.url();
   const credentials = await host.evaluate(() => JSON.parse(sessionStorage.getItem('auctionhub-session')));
 
@@ -154,6 +165,7 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await host.locator('.franchise-info').filter({ hasText: 'Gujarat Titans' }).click();
   await host.getByRole('region', { name: 'Gujarat Titans purchases' })
     .getByRole('listitem').filter({ hasText: playerName }).waitFor();
+  await host.keyboard.press('Escape');
 
   await host.getByText('Auction sets', { exact: true }).click();
   await awaitText(host, 'Next · AL1');
@@ -163,8 +175,53 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   assert.match(await guest.locator('.stage-top').innerText(), /BA1/);
   await host.getByRole('button', { name: 'Close bidding' }).click();
   await awaitText(guest, 'UNSOLD');
+  await host.getByRole('button', { name: 'Next player', exact: true }).click();
+  await guest.getByRole('button', { name: /^Bid ₹/ }).click();
+  await host.getByRole('button', { name: 'Pause auction' }).click();
   await host.getByRole('button', { name: 'Finish auction' }).click();
-  await host.getByRole('button', { name: 'Simulate tournament' }).click();
+  await host.getByRole('button', { name: 'End auction now' }).click();
+  const simulate = host.getByRole('button', { name: 'Simulate tournament' });
+  await simulate.waitFor();
+  assert.ok(await simulate.isDisabled());
+  const early = await host.request.post(base + '/api/rooms/' + credentials.code + '/commands', {
+    headers: { Authorization: 'Bearer ' + credentials.token },
+    data: { id: 'blocked-before-ready', type: 'simulate' },
+  });
+  assert.equal(early.status(), 409);
+  assert.match((await early.json()).error, /every franchise manager/i);
+  await host.getByRole('button', { name: 'Mark ready', exact: true }).click();
+  await host.getByRole('button', { name: 'Edit your lineup' }).waitFor();
+  assert.ok(await simulate.isDisabled());
+  await guest.getByText(/^4\/4 overseas starters/).waitFor();
+  const jason = guest.getByRole('checkbox', { name: /^Jason Holder/ });
+  const nationalStarter = guest.getByRole('checkbox', { name: /^Shubman Gill/ });
+  await nationalStarter.uncheck();
+  await awaitText(guest, '10/11 selected');
+  assert.ok(await jason.isDisabled());
+  assert.equal(await guest.getByLabel('Impact reserve').locator('option[value="jason-holder"]').getAttribute('disabled'), '');
+  const guestCredentials = await guest.evaluate(() => JSON.parse(sessionStorage.getItem('auctionhub-session')));
+  const guestHeaders = { Authorization: 'Bearer ' + guestCredentials.token };
+  const suggested = await guest.request.get(base + '/api/rooms/' + credentials.code + '/lineup', { headers: guestHeaders });
+  const lineup = await suggested.json();
+  const invalidXI = lineup.xi.map(id => id === 'shubman-gill' ? 'jason-holder' : id);
+  const invalid = await guest.request.post(base + '/api/rooms/' + credentials.code + '/commands', {
+    headers: guestHeaders, data: { id: 'blocked-overseas-xi', type: 'ready', lineup: { xi: invalidXI, impact: null } },
+  });
+  assert.equal(invalid.status(), 409);
+  assert.match((await invalid.json()).error, /5 overseas players. The limit is 4/);
+  await nationalStarter.check();
+  await guest.getByRole('button', { name: 'Mark ready', exact: true }).click();
+  await guest.getByRole('button', { name: 'Edit your lineup' }).waitFor();
+  await host.locator('.franchise-info').filter({ hasText: 'Gujarat Titans' }).click();
+  const squadDialog = host.getByRole('dialog', { name: 'Gujarat Titans squad' });
+  await squadDialog.getByText('Impact Player', { exact: true }).waitFor();
+  const downloaded = host.waitForEvent('download');
+  await squadDialog.getByRole('button', { name: 'Download squad PNG' }).click();
+  const image = await downloaded;
+  assert.equal(image.suggestedFilename(), 'gt-squad.png');
+  assert.equal((await readFile(await image.path())).subarray(1, 4).toString(), 'PNG');
+  await host.keyboard.press('Escape');
+  await simulate.click();
   await awaitText(host, '2,000 seasons');
   await awaitText(guest, '2,000 seasons');
   assert.equal(await guest.locator('.trophy-result').innerText(), await host.locator('.trophy-result').innerText());
@@ -177,8 +234,6 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   }
   await megaHost.goto(base);
   await megaHost.getByLabel('Display name').fill('Mega auctioneer');
-  await megaHost.getByRole('button', { name: 'Mumbai Indians', exact: true }).click();
-  await megaHost.getByRole('button', { name: 'Royal Challengers Bengaluru', exact: true }).click();
   await megaHost.getByRole('button', { name: 'Auction timings' }).click();
   await megaHost.getByLabel('Timed auction').uncheck();
   await megaHost.getByRole('button', { name: 'Create auction room' }).click();
@@ -209,4 +264,55 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   assert.equal(rtmState.results.at(-1).rtm, true);
   assert.equal(rtmState.results.at(-1).teamId, rcb.id);
   assert.deepEqual(runtimeErrors, []);
+});
+
+test('the timed stage refills on a bid and shows both results before drawing', { timeout: 24_000 }, async (t) => {
+  const app = makeServer({ database: ':memory:' });
+  await once(app.server.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => app.close());
+  const base = 'http://127.0.0.1:' + app.server.address().port;
+  async function post(path, body, token) {
+    const response = await fetch(base + '/api/rooms' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) },
+      body: JSON.stringify(body),
+    });
+    const value = await response.json();
+    assert.ok(response.ok, value.error);
+    return value;
+  }
+
+  const { code, token } = await post('', {
+    name: 'Host', mode: 'mini',
+    settings: { openSeconds: 5, bidSeconds: 4, nextSeconds: 0 },
+  });
+  const { token: guest } = await post('/' + code + '/join', { name: 'Guest' });
+  await post('/' + code + '/commands', { id: 'claim-host-test', type: 'claim', teamId: 'RCB' }, token);
+  await post('/' + code + '/commands', { id: 'claim-guest-test', type: 'claim', teamId: 'GT' }, guest);
+
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(8_000);
+  await page.addInitScript(session => sessionStorage.setItem('auctionhub-session', JSON.stringify(session)), { code, token });
+  await page.goto(base + '/?room=' + code);
+  await page.getByRole('button', { name: 'Start auction' }).click();
+  const progress = page.getByRole('progressbar', { name: 'Time remaining' });
+  await progress.waitFor();
+  await page.locator('.lot-timing.urgent').waitFor();
+  const beforeBid = Number(await progress.getAttribute('aria-valuenow'));
+  assert.ok(beforeBid > 0 && beforeBid <= 60);
+  await page.getByRole('button', { name: /^Bid ₹/ }).click();
+  await page.getByRole('button', { name: 'You lead' }).waitFor();
+  assert.ok(Number(await progress.getAttribute('aria-valuenow')) > beforeBid);
+  await page.getByRole('button', { name: 'Close bidding' }).click();
+  await page.locator('.lot-result.sold').waitFor();
+  await page.getByRole('progressbar', { name: 'Time until next lot' }).waitFor();
+  await page.locator('.stage-top').getByText('Lot 2', { exact: true }).waitFor();
+  await awaitText(page, 'Royal Challengers Bengaluru has filled all 8 overseas squad slots.');
+  assert.ok(await page.getByRole('button', { name: /^Bid ₹/ }).isDisabled());
+  await page.getByRole('button', { name: 'Close bidding' }).click();
+  await page.locator('.lot-result.unsold').waitFor();
+  await page.getByRole('progressbar', { name: 'Time until next lot' }).waitFor();
+  await page.locator('.stage-top').getByText('Lot 3', { exact: true }).waitFor();
 });

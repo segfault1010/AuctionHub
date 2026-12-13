@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { applyCommand, createRoom, rtmStatus, tick, upcomingAuctionSets } from '../server/auction.mjs'
+import { applyCommand, askingPrice, createRoom, openBidRestrictions, rtmStatus, tick, upcomingAuctionSets } from '../server/auction.mjs'
 
 const crore = 10_000_000
 const lakh = 100_000
@@ -51,14 +51,6 @@ function arshdeepFinalRaise(fixtureResult) {
   act('host', 'start')
   assert.equal(room.lot.playerId, 'arshdeep')
   lot('hyderabad', 'bid', { amount: 2 * crore })
-  let turn = 'punjab'
-  while (room.lot.price < 3 * crore) {
-    lot(turn, 'bid', { amount: room.lot.nextBid })
-    turn = turn === 'punjab' ? 'hyderabad' : 'punjab'
-  }
-  // The auctioneer can take a larger increment after the ₹3 crore threshold.
-  act('host', 'increment', { amount: 12.75 * crore })
-  lot('hyderabad', 'bid', { amount: 15.75 * crore })
   lot('host', 'close')
   lot('punjab', 'rtmOffer', { accept: true })
   lot('hyderabad', 'rtmRaise', { amount: 18 * crore })
@@ -75,7 +67,7 @@ test('Arshdeep RTM transfers the player to PBKS at the final raise and consumes 
   assert.equal(room.teams[1].purse, 120 * crore)
   assert.equal(room.results.length, 1)
   assert.deepEqual(room.results[0].bids.slice(-3).map(bid => [bid.teamId, bid.kind, bid.amount]), [
-    ['PBKS', 'rtmOffer', 15.75 * crore], ['SRH', 'rtmRaise', 18 * crore], ['PBKS', 'rtmMatch', 18 * crore],
+    ['PBKS', 'rtmOffer', 2 * crore], ['SRH', 'rtmRaise', 18 * crore], ['PBKS', 'rtmMatch', 18 * crore],
   ])
   assert.throws(() => lot('punjab', 'rtmMatch', { accept: true }), /no longer open/)
 })
@@ -128,16 +120,17 @@ test('simultaneous paddles reject the stale amount and pauses preserve the serve
   act('host', 'start', {}, 0)
   assert.equal(room.deadline, 15_000)
   lot('punjab', 'bid', { amount: 2 * crore }, 2_000)
+  assert.equal(room.deadline, 15_750)
   assert.throws(() => act('hyderabad', 'bid', { lotId: '1', revision: 0, amount: 2 * crore }, 2_000),
     /moved on/)
   act('host', 'pause', {}, 4_000)
-  assert.equal(room.pausedRemainingMs, 6_000)
+  assert.equal(room.pausedRemainingMs, 11_750)
   assert.equal(tick(room, 24_000), false)
   act('host', 'extend', { seconds: 1 }, 25_000)
   act('host', 'resume', {}, 30_000)
-  assert.equal(room.deadline, 37_000)
-  assert.throws(() => lot('hyderabad', 'bid', { amount: room.lot.nextBid }, 37_000), /timer has expired/)
-  assert.equal(tick(room, 37_000), true)
+  assert.equal(room.deadline, 42_750)
+  assert.throws(() => lot('hyderabad', 'bid', { amount: room.lot.nextBid }, 42_750), /timer has expired/)
+  assert.equal(tick(room, 42_750), true)
   assert.equal(room.lot.stage, 'sold')
   assert.equal(room.results.length, 1)
 })
@@ -158,7 +151,8 @@ test('unsold recalls use nominations and allocate each player at most once', () 
   assert.deepEqual(room.unsold, [])
   assert.equal(room.pool.includes('arshdeep'), false)
   assert.deepEqual(room.results.map(result => result.teamId), [null, 'PBKS'])
-  assert.throws(() => act('host', 'finish'), /18 players/)
+  act('host', 'finish')
+  assert.equal(room.phase, 'finished')
 })
 
 test('mini starts with published squads, skips RTM, and rejects an overseas bid at the limit', () => {
@@ -168,7 +162,9 @@ test('mini starts with published squads, skips RTM, and rejects an overseas bid 
   assert.equal(room.teams[1].purse, 35 * crore)
   act('host', 'start')
   assert.equal(room.lot.playerId, 'overseas')
-  assert.throws(() => lot('hyderabad', 'bid', { amount: crore }), /squad limits/)
+  const overseasBlock = 'Sunrisers Hyderabad has filled all 8 overseas squad slots.'
+  assert.equal(openBidRestrictions(room).SRH.bid, overseasBlock)
+  assert.throws(() => lot('hyderabad', 'bid', { amount: crore }), { message: overseasBlock })
   lot('punjab', 'bid', { amount: crore })
   lot('host', 'close')
   act('host', 'draw')
@@ -176,6 +172,41 @@ test('mini starts with published squads, skips RTM, and rejects an overseas bid 
   lot('hyderabad', 'bid', { amount: 2 * crore })
   lot('host', 'close')
   assert.equal(room.lot.stage, 'sold')
+})
+
+test('blocked bids distinguish a short purse, the minimum squad reserve, and a full squad', () => {
+  const extras = Array.from({ length: 25 }, (_, index) => player('extra-' + index))
+  const { room, act, lot } = fixture({ mode: 'mini', extra: extras })
+  const team = room.teams[0]
+  act('host', 'start')
+  const amount = room.lot.nextBid
+  team.purse = 150 * lakh
+  assert.throws(() => lot('punjab', 'bid', { amount }), /has ₹1,50,00,000 left. This bid costs ₹2,00,00,000/)
+  team.purse = 5 * crore
+  assert.throws(() => lot('punjab', 'bid', { amount }), /must keep ₹3,30,00,000 for 11 more players.*This bid leaves ₹3,00,00,000/)
+  team.purse = 40 * crore
+  team.roster = extras.map(entry => entry.id)
+  assert.throws(() => lot('punjab', 'bid', { amount }), /filled all 25 squad spots/)
+  assert.equal(room.lot.price, 0)
+})
+
+test('an open lobby starts with the claimed franchises and preserves inactive mini contracts', () => {
+  const catalog = {
+    teams: ['FIRST', 'INACTIVE', 'LAST'].map(id => ({ id, name: id, roster: id === 'INACTIVE' ? ['under-contract'] : [], purse: 20 * crore })),
+    players: [player('under-contract'), player('available')],
+  }
+  const room = createRoom({ code: 'CLAIMS', mode: 'mini', hostId: 'host', catalog }, 0)
+  const apply = (actor, type, fields) => applyCommand(room, actor, { type, ...fields }, 0)
+  assert.deepEqual(room.teams.map(team => team.id), ['FIRST', 'INACTIVE', 'LAST'])
+  apply('manager-one', 'claim', { teamId: 'FIRST' })
+  assert.throws(() => apply('host', 'start'), /At least two franchises/)
+  assert.throws(() => apply('manager-two', 'claim', { teamId: 'FIRST' }), /already claimed/)
+  apply('manager-two', 'claim', { teamId: 'LAST' })
+  apply('host', 'start')
+  assert.deepEqual(room.teams.map(team => team.id), ['FIRST', 'LAST'])
+  assert.equal(room.lot.playerId, 'available')
+  assert.ok(!room.pool.includes('under-contract'))
+  assert.throws(() => apply('spectator', 'claim', { teamId: 'INACTIVE' }), /selection is closed/)
 })
 
 test('the host changes the upcoming set order without touching the active lot or recalling skipped players early', () => {
@@ -198,6 +229,7 @@ test('the host changes the upcoming set order without touching the active lot or
   act('host', 'editSetPlan', { set: 'WK1', action: 'next' })
   act('host', 'start')
   assert.equal(room.lot.playerId, 'keeper-one')
+  assert.deepEqual(upcomingAuctionSets(room).find(set => set.name === 'WK1').playerIds, ['keeper-two'])
   lot('hyderabad', 'bid', { amount: crore }, 1000)
   const inProgress = structuredClone(room.lot)
   act('host', 'editSetPlan', { set: 'WK1', action: 'skip' }, 1500)
@@ -223,6 +255,57 @@ test('the host changes the upcoming set order without touching the active lot or
   assert.ok(room.nominationPool.includes('keeper-two'))
   assert.ok(!room.nominationPool.includes('keeper-one'))
   assert.throws(() => act('host', 'editSetPlan', { set: 'WK1', action: 'restore' }, 12400), /still to be called/)
+})
+
+test('open bidding enforces exact card prices at every bracket, including restored lots', () => {
+  const extra = [player('step-test', { setNumber: 0, reserve: 95 * lakh })]
+  const { room, act, lot } = fixture({ mode: 'mini', extra })
+  act('host', 'start')
+  const bids = [95, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200,
+    220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500, 525, 550]
+  for (const [index, amount] of bids.entries()) {
+    const team = index % 2 ? 'hyderabad' : 'punjab'
+    assert.equal(room.lot.nextBid, amount * lakh)
+    assert.throws(() => lot(team, 'bid', { amount: amount * lakh + 1 }), /asking price/)
+    lot(team, 'bid', { amount: amount * lakh })
+  }
+  room.lot.nextBid = 570 * lakh
+  assert.equal(askingPrice(room.lot), 575 * lakh)
+  assert.throws(() => lot('hyderabad', 'bid', { amount: 570 * lakh }), /asking price/)
+  lot('hyderabad', 'bid', { amount: 575 * lakh })
+})
+
+test('timed lots hold for their result even when the between-player timer is set to zero', () => {
+  const { room, act, lot } = fixture({ timed: true, mode: 'mini', extra: [player('after')] })
+  act('host', 'settings', { settings: { nextSeconds: 0 } })
+  act('host', 'start')
+  lot('punjab', 'bid', { amount: room.lot.nextBid }, 14_000)
+  assert.equal(room.deadline, 22_000)
+  assert.equal(tick(room, 22_000), true)
+  assert.equal(room.lot.stage, 'sold')
+  assert.equal(tick(room, 24_999), false)
+  assert.equal(tick(room, 25_000), true)
+  assert.equal(room.lot.stage, 'open')
+  lot('host', 'close', {}, 26_000)
+  assert.equal(room.lot.stage, 'unsold')
+  assert.equal(tick(room, 28_999), false)
+})
+
+test('only the host can finish mid-lot, including while paused, without committing provisional bids', () => {
+  const { room, act, lot } = fixture({ timed: true })
+  act('host', 'start')
+  lot('hyderabad', 'bid', { amount: 2 * crore }, 500)
+  lot('host', 'close', {}, 1200)
+  lot('punjab', 'rtmOffer', { accept: true }, 1400)
+  act('host', 'pause', {}, 2000)
+  assert.throws(() => act('punjab', 'finish', {}, 2500), /Only the host/)
+  act('host', 'finish', {}, 3000)
+  assert.equal(room.phase, 'finished')
+  assert.equal(room.lot, null)
+  assert.equal(room.deadline, null)
+  assert.equal(room.pausedRemainingMs, null)
+  assert.deepEqual(room.results, [])
+  assert.ok(room.teams.every(team => team.purse === 120 * crore && team.rtmLeft === 6))
 })
 
 test('the fantasy default alternates capped and uncapped role groups before starting the next round', () => {

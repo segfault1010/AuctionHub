@@ -9,7 +9,7 @@ import { catalogAsOf, catalogSources, catalogVersion, players, roomPlayerProfile
 import { applyCommand, createRoom, defaultSettings, tick } from './auction.mjs';
 import { suggestLineup } from './simulation.mjs';
 
-import { authenticate, copyRoomRecord, inviteAlphabet, json, newMember, readJson, RequestError, roomView, simulationCommand } from './room-service.mjs';
+import { authenticate, copyRoomRecord, inviteAlphabet, json, newMember, readJson, RequestError, roomView, simulationCommand, simulationCommands } from './room-service.mjs';
 
 const catalog = { teams, players };
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -91,13 +91,14 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
   function launchSimulation(record) {
     const code = record.room.code;
     if (workers.has(code) || record.simulation?.status !== 'running') return;
-    const { seed } = record.simulation;
+    const { seed, mode = 'builtin' } = record.simulation;
     const worker = new Worker(new URL('./simulation-worker.mjs', import.meta.url), {
       workerData: {
         players: Object.values(record.room.players),
         teams: record.room.teams,
         lineups: record.lineups,
         seed,
+        mode,
       },
     });
     workers.set(code, worker);
@@ -106,7 +107,7 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
       workers.delete(code);
       if (stopping) return;
       const current = copyRoomRecord(records.get(code));
-      current.simulation = error ? { status: 'failed', seed, error } : { status: 'complete', seed, result };
+      current.simulation = error ? { status: 'failed', mode, seed, error } : { status: 'complete', mode, seed, result };
       save(current);
     }
     worker.once('message', ({ result, error }) => finish(result, error));
@@ -201,8 +202,8 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
             record = next;
           }
           const candidate = record === next ? copyRoomRecord(record) : next;
-          if (['lineup', 'simulate'].includes(command.type)) {
-            simulationCommand(candidate, actorId, command);
+          if (simulationCommands.has(command.type)) {
+            simulationCommand(candidate, actorId, command, now);
           } else if (command.type === 'standby') {
             if (actorId !== candidate.room.hostId) throw new Error('Only the host can name a replacement host.');
             if (command.hostId !== null && !candidate.members.some((item) => item.id === command.hostId && item.id !== actorId)) {
@@ -287,7 +288,13 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
       for (const { response } of roomStreams) response.write(': heartbeat\n\n');
     }
   }, 15_000).unref();
-  for (const record of records.values()) launchSimulation(record);
+  for (const record of records.values()) {
+    if (record.simulation?.status === 'running' && record.simulation.mode === 'gemini') {
+      const { mode, seed } = record.simulation;
+      record.simulation = { status: 'failed', mode, seed, error: 'The evaluation was interrupted. Try again.' };
+      save(record);
+    } else launchSimulation(record);
+  }
   async function close() {
     stopping = true;
     clearInterval(timer);

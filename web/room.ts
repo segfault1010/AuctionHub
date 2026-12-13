@@ -24,21 +24,30 @@ export type Lot = {
 };
 export type Lineup = { xi: string[]; impact: { in: string; out: string } | null };
 type Standing = { teamId: string; titleProbability: number; titleInterval: number[]; meanPoints: number; highlights: string[] };
-type Simulation = { status: 'running' | 'failed' | 'complete'; seed: number; error?: string; result?: {
-  seed: number; iterations: number; modelVersion: string; winnerIds: string[]; standings: Standing[];
-} };
+type BuiltInResult = { seed: number; iterations: number; modelVersion: string; winnerIds: string[]; standings: Standing[] };
+type GeminiResult = { modelVersion: string; winnerIds: string[]; standings: {
+  teamId: string; score: number; strength: string; weakness: string;
+}[] };
+export type SimulationMode = 'builtin' | 'gemini';
+type Simulation = { status: 'running' | 'failed' | 'complete'; seed: number; error?: string } & (
+  | { mode?: 'builtin'; result?: BuiltInResult }
+  | { mode: 'gemini'; result?: GeminiResult }
+);
 export type Room = {
   code: string; mode: Format; hostId: string; me: string; hostOnline: boolean; standbyHostId?: string;
   phase: 'lobby' | 'live' | 'nominations' | 'finished'; sequence: number; serverNow: number;
   catalogAsOf: string; settings: Settings; teams: Squad[]; members: Member[]; lot: Lot | null;
   results: Sale[]; deadline: number | null; paused: boolean; pausedRemainingMs: number | null;
+  timerSpanMs?: number | null;
   pool: string[]; nominationPool: string[]; nominations: Record<string, string[]>;
   nextSet?: string | null;
   rtm?: { reason: string | null } | null;
-  upcomingSets?: { name: string; count: number; skipped: boolean }[];
-  simulation?: Simulation; lineups: Record<string, Lineup>;
+  bidRestrictions?: Record<string, { bid: string | null; match: string | null }>;
+  upcomingSets?: { name: string; count: number; skipped: boolean; playerIds: string[] }[];
+  upcomingAccelerated?: string[];
+  geminiAvailable?: boolean;
+  simulation?: Simulation; lineups: Record<string, Lineup>; readyTeams: string[];
 };
-export type Catalog = { teams: Franchise[]; catalogAsOf: string; defaultSettings: Settings };
 export type RoomSession = { token: string; code: string; room: Room };
 export type Command = { type: string; [key: string]: unknown };
 export type Send = (command: Command) => Promise<void>;

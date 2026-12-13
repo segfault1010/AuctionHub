@@ -1,13 +1,14 @@
 import { createRoot } from 'react-dom/client';
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Activity, Monitor, ArrowDownRight, ArrowRight, BarChart3, Check, ChevronDown, ChevronLeft, CircleHelp, Clock3, Copy,
   Gavel, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
-  Trophy, Users, X,
+  Download, Trophy, Users, X,
 } from 'lucide-react';
-import { api, RoomApiError, RoomConnectionError, commandId, money, watchRoom, type Catalog, type Command, type Format, type Franchise,
+import { api, RoomApiError, RoomConnectionError, commandId, money, watchRoom, type Command, type Format, type Franchise,
   type Lineup, type Lot, type Player, type Room, type RoomSession, type Send, type Settings,
-  type Squad } from './room';
+  type SimulationMode, type Squad } from './room';
+import { downloadSquad } from './squad-image';
 import { PlayerCard, PlayerDirectory, PlayerPortrait, playerDirectoryUrl } from './players';
 import { ThemeSwitch } from './theme';
 import './style.css';
@@ -26,6 +27,7 @@ const timingFields = [
   ['rtmSeconds', 'RTM decision'], ['nextSeconds', 'Between players'],
 ] as const;
 const sampleSettings: Settings = { timed: true, openSeconds: 15, bidSeconds: 8, rtmSeconds: 15, nextSeconds: 5 };
+const XI_OVERSEAS_LIMIT = 4;
 const setRoles: Record<string, string> = {
   BA: 'Batters', AL: 'All-rounders', WK: 'Wicketkeepers', FA: 'Fast bowlers', SP: 'Spinners',
 };
@@ -42,8 +44,14 @@ function Brand({ leave }: { leave?: () => void }) {
   const wordmark = <><span className="brand-mark"><Gavel size={18} /></span><span>AuctionHub</span></>;
   return leave ? <button className="brand" onClick={leave} aria-label="AuctionHub home">{wordmark}</button> : <a className="brand" href="./" aria-label="AuctionHub home">{wordmark}</a>;
 }
-function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
-  return <dialog open aria-modal="true" aria-label={title} className="modal" onKeyDown={(event) => event.key === 'Escape' && close()}>
+function Modal({ title, close, children, style }: { title: string; close: () => void; children: ReactNode; style?: CSSProperties }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    return () => element.close();
+  }, []);
+  return <dialog ref={dialog} aria-label={title} className="modal" style={style} onCancel={(event) => { event.preventDefault(); close(); }}>
     <div className="modal-title"><h2>{title}</h2><button className="icon-button" aria-label="Close dialog" onClick={close}><X size={20} /></button></div>
     {children}
   </dialog>;
@@ -57,14 +65,13 @@ function Timing({ settings, change }: { settings: Settings; change: (value: Sett
     </label>)}</div>
   </div>;
 }
-function Home({ catalog, invite, enter, error, busy }: {
-  catalog?: Catalog; invite: string; enter: (path: string, body: unknown) => Promise<void>; error: string; busy: boolean;
+function Home({ invite, enter, error, busy }: {
+  invite: string; enter: (path: string, body: unknown) => Promise<void>; error: string; busy: boolean;
 }) {
   const [tab, setTab] = useState(invite ? 'join' : 'create');
   const [name, setName] = useState('');
   const [code, setCode] = useState(invite);
   const [format, setFormat] = useState<Format>('mega');
-  const [teamIds, setTeams] = useState(['CSK', 'MI']);
   const [timing, setTiming] = useState(sampleSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   return <>
@@ -82,7 +89,7 @@ function Home({ catalog, invite, enter, error, busy }: {
         </div>
         <form className="panel setup" onSubmit={(event) => {
           event.preventDefault();
-          void (tab === 'create' ? enter('rooms', { name, mode: format, teamIds, settings: timing })
+          void (tab === 'create' ? enter('rooms', { name, mode: format, settings: timing })
             : enter('rooms/' + code + '/join', { name }));
         }}>
           <div className="tabs"><button type="button" className={tab === 'create' ? 'selected' : ''} onClick={() => setTab('create')}>Create room</button>
@@ -95,19 +102,12 @@ function Home({ catalog, invite, enter, error, busy }: {
               <button type="button" aria-pressed={format === 'mega'} onClick={() => setFormat('mega')}><strong>Fantasy Mega</strong><small>Retentions and right to match</small></button>
               <button type="button" aria-pressed={format === 'mini'} onClick={() => setFormat('mini')}><strong>2027 Mini</strong><small>Published squads · No RTM cards</small></button>
             </div></fieldset>
-            <fieldset><legend>Participating teams <span>{teamIds.length} selected</span></legend><div className="team-picks">
-              {catalog?.teams.map((team) => {
-                const id = team.id;
-                const selected = teamIds.some((item) => item.toLowerCase() === id.toLowerCase());
-                return <button key={id} type="button" aria-label={team.name} aria-pressed={selected} onClick={() => setTeams(selected
-                  ? teamIds.filter((item) => item.toLowerCase() !== id.toLowerCase()) : [...teamIds, id])}><Badge team={team} /></button>;
-              }) ?? <small>Loading franchises…</small>}
-            </div></fieldset>
+            <p className="muted">Invite your friends after creating the room. Each manager claims a franchise in the lobby.</p>
             <button type="button" className="quiet settings-toggle" onClick={() => setSettingsOpen(!settingsOpen)}><Settings2 size={16} /> Auction timings</button>
             {settingsOpen && <Timing settings={timing} change={setTiming} />}
           </>}
           {error && <p className="error" role="alert">{error}</p>}
-          <button className="primary full" disabled={busy || (tab === 'create' && (!catalog || teamIds.length < 2))} type="submit">
+          <button className="primary full" disabled={busy} type="submit">
             {tab === 'create' ? 'Create auction room' : 'Join auction room'}<ArrowRight size={18} /></button>
           <small className="privacy"><LockKeyhole size={13} /> Private rooms for friends</small>
         </form>
@@ -118,26 +118,30 @@ function Home({ catalog, invite, enter, error, busy }: {
 }
 
 function TeamTable({ room, players, send, busy }: { room: Room; players: PlayerIndex; send: Send; busy: boolean }) {
-  const [selected, select] = useState<string | null>();
+  const [selected, select] = useState<string | null>(null);
+  const [exportError, setExportError] = useState('');
   const lobby = room.phase === 'lobby';
-  const active = selected === undefined && !lobby
-    ? room.teams.find((team) => team.managerId === room.me)
-    : room.teams.find((team) => team.id === selected);
+  const active = room.teams.find((team) => team.id === selected);
   const purchases = active ? room.results.filter((sale) => sale.teamId === active.id) : [];
-  return <section className="panel panel-content"><div className="section-heading"><h2>{lobby ? 'Claim a franchise' : 'Franchise desks'}</h2><span>{room.teams.length} teams</span></div>
+  const lineup = active ? room.lineups[active.id] : undefined;
+  const claimed = room.teams.filter(team => team.managerId).length;
+  return <section className="panel panel-content"><div className="section-heading"><h2>{lobby ? 'Claim a franchise' : 'Franchise desks'}</h2>
+    <span>{lobby ? claimed + '/' + room.teams.length + ' claimed' : room.teams.length + ' teams'}</span></div>
+    {lobby && <p className="muted">Only claimed franchises enter the auction.</p>}
     <div className="table-labels" aria-hidden="true"><span>Franchise</span><span>Purse / squad</span></div>
     <div className="franchise-list">{room.teams.map((team) => {
       const manager = room.members.find((member) => member.id === team.managerId);
       const leading = room.lot?.leaderId === team.id && room.lot.stage === 'open';
       return <div key={team.id} className={'franchise-row' + (leading ? ' leading' : '')}>
-        <button className="franchise-info quiet" aria-expanded={active?.id === team.id} onClick={() => select(active?.id === team.id ? null : team.id)}>
+        <button className="franchise-info quiet" aria-haspopup="dialog" onClick={() => { setExportError(''); select(team.id); }}>
           <Badge team={team} /><span><strong>{team.name}</strong><small>{manager ? (manager.id === room.me ? 'Your table' : manager.name) : 'Available'}</small></span>
         </button>
         <div className="franchise-figures"><strong>{money(team.purse)}</strong><small>{team.roster.length}/25 · {team.roster.filter((id) => players[id]?.overseas).length}/8 overseas</small></div>
         {lobby && <button className="secondary compact" disabled={busy || Boolean(manager)} onClick={() => void send({ type: 'claim', teamId: team.id })}>{manager?.id === room.me ? 'Yours' : manager ? 'Taken' : 'Claim'}</button>}
       </div>;
     })}</div>
-    {active && <>
+    {active && <Modal title={active.name + ' squad'} close={() => select(null)} style={{ '--team': active.color } as CSSProperties}>
+      <div className="squad-modal-team"><Badge team={active} /><span>{active.roster.length}/25 players · {money(active.purse)} remaining</span></div>
       {!lobby && <section className="squad-detail" aria-labelledby="team-purchases-heading">
         <div className="purchase-heading">
           <h3 id="team-purchases-heading">{active.name} purchases</h3>
@@ -150,45 +154,78 @@ function TeamTable({ room, players, send, busy }: { room: Room; players: PlayerI
           </span>
         </li>)}</ul> : <p className="muted">No players bought yet.</p>}
       </section>}
-      <div className="squad-detail"><h3>{active.name} squad</h3>
+      <div className="squad-detail"><h3>Squad players</h3>
         {active.roster.length ? <ul>{active.roster.map((id) => <li key={id}>
           <span className="squad-player">{players[id] && <PlayerPortrait player={players[id]} compact />}{players[id]?.name ?? id}</span>
-          <small>{players[id]?.role}{active.retained.includes(id) ? ' · Retained' : ''}</small>
+          <small>{players[id]?.role}{active.retained.includes(id) ? ' · Retained' : ''}{lineup?.xi.includes(id) ? ' · XI' : ''}{lineup?.impact?.in === id ? ' · Impact' : ''}</small>
         </li>)}</ul> : <p className="muted">Squad is empty.</p>}
       </div>
-    </>}
+      {lineup?.impact && <p className="impact-summary"><b>Impact Player</b><br />
+        {players[lineup.impact.in]?.name ?? lineup.impact.in} replaces {players[lineup.impact.out]?.name ?? lineup.impact.out}</p>}
+      {room.phase === 'finished' && <button className="secondary" type="button" disabled={active.roster.some(id => !players[id])} onClick={() => {
+        setExportError('');
+        void downloadSquad(active, players, lineup).catch(() => setExportError('The squad image could not be created. Try again.'));
+      }}><Download size={16} /> Download squad PNG</button>}
+      {exportError && <p className="error" role="alert">{exportError}</p>}
+    </Modal>}
   </section>;
 }
 
-function PlayerPicker({ ids, initial, players, limit, action, busy, submit, extras }: {
+function PlayerPicker({ ids, initial, players, limit, action, busy, submit, extras, canPick, canSubmit, onSelectionChange }: {
   ids: string[]; initial: string[]; players: PlayerIndex; limit: number; action: string; busy: boolean;
   submit: (ids: string[]) => void; extras?: (ids: string[]) => ReactNode;
+  canPick?: (id: string, chosen: string[]) => boolean;
+  canSubmit?: (chosen: string[]) => boolean;
+  onSelectionChange?: (chosen: string[]) => void;
 }) {
   const [chosen, setChosen] = useState(initial);
   const [query, setQuery] = useState('');
   const filtered = ids.filter((id) => (players[id]?.name ?? id).toLowerCase().includes(query.trim().toLowerCase()));
   return <div className="picker">
     {ids.length > 12 && <label className="search"><Search size={16} /><input aria-label="Find player" placeholder="Find player" value={query} onChange={(e) => setQuery(e.target.value)} /></label>}
-    <div className="picker-list">{filtered.map((id) => <label key={id}>
-      <input type="checkbox" checked={chosen.includes(id)} disabled={chosen.length >= limit && !chosen.includes(id)} onChange={(e) => setChosen(e.target.checked ? [...chosen, id] : chosen.filter((other) => other !== id))} />
-      <span>{players[id]?.name ?? id}<small>{players[id]?.role} · {players[id]?.capped ? 'Capped' : 'Uncapped'}</small></span>
-    </label>)}</div>
+    <div className="picker-list">{filtered.map((id) => {
+      const picked = chosen.includes(id);
+      const disabled = !picked && (chosen.length >= limit || canPick?.(id, chosen) === false);
+      return <label key={id}><input type="checkbox" checked={picked} disabled={disabled} onChange={(e) => {
+        const next = e.target.checked ? [...chosen, id] : chosen.filter((other) => other !== id);
+        setChosen(next);
+        onSelectionChange?.(next);
+      }} />
+        <span>{players[id]?.name ?? id}<small>{players[id]?.role} · {players[id]?.capped ? 'Capped' : 'Uncapped'}{players[id]?.overseas ? ' · Overseas' : ''}</small></span>
+      </label>;
+    })}</div>
     {extras?.(chosen)}
-    <div className="action-row"><span className="muted">{chosen.length}/{limit} selected</span><button className="secondary" disabled={busy} onClick={() => submit(chosen)}>{action}</button></div>
+    <div className="action-row"><span className="muted">{chosen.length}/{limit} selected</span><button className="secondary" disabled={busy || canSubmit?.(chosen) === false} onClick={() => submit(chosen)}>{action}</button></div>
   </div>;
 }
 
 function Clock({ room }: { room: Room }) {
   const [now, setNow] = useState(Date.now());
   const [offset, setOffset] = useState(0);
+  const ticking = !room.paused && room.deadline !== null;
   useEffect(() => { setOffset(room.serverNow - Date.now()); setNow(Date.now()); }, [room.serverNow]);
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 200);
+    if (!ticking) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(timer);
-  }, []);
+  }, [ticking]);
   const ms = room.paused ? room.pausedRemainingMs : room.deadline == null ? null : room.deadline - now - offset;
-  return <span className={'lot-clock' + (ms !== null && ms <= 3000 ? ' urgent' : '')}><Clock3 size={17} />
-    {room.paused ? 'Paused' : ms === null ? 'Manual' : String(Math.max(0, Math.ceil(ms / 1000))).padStart(2, '0') + 's'}</span>;
+  const lot = room.lot!;
+  const settled = lot.stage === 'sold' || lot.stage === 'unsold';
+  const fallbackSpan = settled ? room.settings.nextSeconds : lot.stage === 'open'
+    ? (lot.price ? room.settings.bidSeconds : room.settings.openSeconds) : room.settings.rtmSeconds;
+  const remaining = Math.max(0, ms ?? 0);
+  const span = Math.max(1, room.timerSpanMs ?? 1000 * fallbackSpan);
+  const percent = 100 * Math.min(1, remaining / span);
+  const seconds = Math.ceil(remaining / 1000);
+  const urgency = remaining <= 3_000 && !settled;
+  return <div className={'lot-timing' + (urgency && ms !== null && !room.paused ? ' urgent' : '')}
+    style={{ '--clock-fill': percent + '%', '--clock-red': Math.max(0, 100 - percent * 1.5) + '%' } as CSSProperties}>
+    <span className="lot-clock"><Clock3 size={17} />
+      {room.paused ? 'Paused' : ms === null ? (settled ? 'Closed' : 'Manual') : String(seconds).padStart(2, '0') + 's'}</span>
+    {ms !== null && <div className="clock-track" role="progressbar" aria-label={settled ? 'Time until next lot' : 'Time remaining'}
+      aria-valuenow={Math.round(percent)} aria-valuetext={(room.paused ? 'Paused with ' : '') + seconds + ' seconds remaining'}><span /></div>}
+  </div>;
 }
 function Stage({ room, player, squad, send, busy, starred, star }: {
   room: Room; player: Player; squad?: Squad; send: Send; busy: boolean; starred: boolean; star: () => void;
@@ -201,12 +238,20 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
   const lotAction = (type: string, fields?: object) => void send({ type, lotId: lot.id, revision: lot.revision, ...fields });
   const offered = Boolean(squad && squad.id === lot.formerTeamId);
   const isLead = Boolean(squad && squad.id === lot.leaderId);
+  const restriction = squad ? room.bidRestrictions?.[squad.id] : undefined;
   const rtmStage = lot.stage === 'rtmOffer' || lot.stage === 'rtmRaise' || lot.stage === 'rtmMatch';
   const rtmReason = room.rtm?.reason;
   const finalAmount = Math.round(Number(amount) * 100_000);
   const locked = busy || room.paused;
+  const settled = lot.stage === 'sold' || lot.stage === 'unsold';
   return <section className="panel stage">
     <div className="stage-top"><span><b>Lot {lot.id}</b><i />{lot.set}<small>{setDescription(lot.set) !== lot.set && setDescription(lot.set)}</small></span><button className={'icon-button' + (starred ? ' starred' : '')} aria-label={starred ? 'Remove from watchlist' : 'Add to watchlist'} onClick={star}><Star size={19} /></button><Clock room={room} /></div>
+    {settled && <div className={'lot-result ' + lot.stage} role="status" style={team ? { '--team': team.color } as CSSProperties : undefined}>
+      <span className="result-icon">{lot.stage === 'sold' ? <Check size={22} /> : <X size={22} />}</span>
+      <div><strong>{lot.stage === 'sold' ? 'SOLD' : 'UNSOLD'}</strong>
+        <span>{player.name}{team && ' · ' + money(lot.price)}</span></div>
+      {team && <span className="result-team"><Badge team={team} />{team.name}</span>}
+    </div>}
     <PlayerCard key={player.id} player={player}>
     {rtmStage && <div className="rtm-status" role="status">
       <strong>{lot.stage === 'rtmOffer' ? 'Right to Match' : lot.stage === 'rtmRaise' ? 'RTM final offer' : 'RTM match decision'}</strong>
@@ -215,13 +260,20 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
         : rtmReason ?? former?.name + ' can match the final price or pass.'}</span>
     </div>}
     <div className="bid-box"><div><small>{lot.price ? labels[lot.stage] : 'Reserve price'}</small><strong>{money(lot.price || player.reserve)}</strong>
-      {team && <span className="lead-label"><Badge team={team} />{lot.stage === 'sold' ? 'Bought by ' : 'Leading · '}{team.name}</span>}
+      {team && !settled && <span className="lead-label"><Badge team={team} />Leading · {team.name}</span>}
       {lot.stage === 'open' && room.mode === 'mega' && <small className="rtm-availability">
         {rtmReason ?? (former ? former.name + ' can use a Right to Match card after bidding.' : 'No RTM franchise is listed for this player.')}
       </small>}</div>
       <div className="bid-actions">
-        {lot.stage === 'open' && squad && <button className="primary" disabled={locked || isLead} onClick={() => lotAction('bid', { amount: lot.nextBid })}><Gavel size={18} />{isLead ? 'You lead' : 'Bid ' + money(lot.nextBid ?? 0)}</button>}
-        {lot.stage === 'open' && lot.tieAvailable && squad && !isLead && <button className="secondary" disabled={locked} onClick={() => lotAction('matchTie')}>Match for tiebreak</button>}
+        {lot.stage === 'open' && squad && <button className="primary" disabled={locked || isLead || Boolean(restriction?.bid)}
+          aria-describedby={restriction?.bid ? 'bid-restriction' : undefined} onClick={() => lotAction('bid', { amount: lot.nextBid })}><Gavel size={18} />{isLead ? 'You lead' : 'Bid ' + money(lot.nextBid ?? 0)}</button>}
+        {restriction?.bid && <small id="bid-restriction" className="bid-restriction" role="status">{restriction.bid}</small>}
+        {lot.stage === 'open' && lot.tieAvailable && squad && !isLead && <>
+          <button className="secondary" disabled={locked || Boolean(restriction?.match)}
+            aria-describedby={restriction?.match ? (restriction.match === restriction.bid ? 'bid-restriction' : 'tie-restriction') : undefined}
+            onClick={() => lotAction('matchTie')}>Match for tiebreak</button>
+          {restriction?.match && restriction.match !== restriction.bid && <small id="tie-restriction" className="bid-restriction" role="status">{restriction.match}</small>}
+        </>}
         {lot.stage === 'open' && !squad && <small className="muted">Watching the auction</small>}
         {((lot.stage === 'rtmOffer' || lot.stage === 'rtmMatch') && offered) && <>
           <button className="primary" disabled={locked || Boolean(rtmReason)} onClick={() => lotAction(lot.stage, { accept: true })}>{lot.stage === 'rtmOffer' ? 'Signal RTM' : 'Match ' + money(lot.price)}</button>
@@ -235,8 +287,6 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
           <label>Private premium (₹ lakh)<input required min="0" step=".00001" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} /></label><button className="primary" disabled={locked}>Submit sealed bid</button>
         </form>}
         {lot.stage === 'sealed' && squad && lot.sealedSubmitted?.includes(squad.id) && <small className="muted">Your sealed bid is locked</small>}
-        {lot.stage === 'sold' && <span className="sold-status"><Check size={18} /> SOLD</span>}
-        {lot.stage === 'unsold' && <span className="muted">UNSOLD</span>}
       </div>
     </div>
     </PlayerCard>
@@ -249,8 +299,15 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
   </section>;
 }
 
-function SetControls({ sets, send, busy, canCall, currentSet }: {
-  sets: NonNullable<Room['upcomingSets']>; send: Send; busy: boolean; canCall: boolean; currentSet?: string;
+function PlayersInQueue({ ids, players }: { ids: string[]; players: PlayerIndex }) {
+  return <ol className="queue-players">{ids.map(id => <li key={id}>
+    <span>{players[id]?.name ?? id}</span>
+    {players[id] && <small>{players[id].role} · {money(players[id].reserve)}</small>}
+  </li>)}</ol>;
+}
+
+function SetControls({ sets, players, send, busy, canCall, currentSet }: {
+  sets: NonNullable<Room['upcomingSets']>; players: PlayerIndex; send: Send; busy: boolean; canCall: boolean; currentSet?: string;
 }) {
   const [selected, select] = useState('');
   const pending = sets.filter((set) => !set.skipped);
@@ -279,6 +336,10 @@ function SetControls({ sets, send, busy, canCall, currentSet }: {
       <button className="secondary" disabled={busy || position < 0 || position === pending.length - 1} onClick={() => edit('down')}>Move down</button>
       <button className="secondary" disabled={busy} onClick={() => edit(active.skipped ? 'restore' : 'skip')}>{active.skipped ? 'Restore set' : 'Skip set'}</button>
     </div>
+    <section className="queued-set" aria-label={'Players in ' + setDescription(active.name)}>
+      <h3>{setDescription(active.name)} · {active.count} upcoming</h3>
+      <PlayersInQueue ids={active.playerIds} players={players} />
+    </section>
     <ol className="set-preview" aria-label="Full set queue">{[...pending, ...sets.filter((set) => set.skipped)].map((set, index) =>
       <li key={set.name}><button type="button" className="set-row" aria-pressed={active.name === set.name} onClick={() => select(set.name)}>
         <span className="queue-position">{set.skipped ? '—' : index + 1}</span>
@@ -290,32 +351,38 @@ function SetControls({ sets, send, busy, canCall, currentSet }: {
   </details>;
 }
 
-function HostDesk({ room, send, busy }: { room: Room; send: Send; busy: boolean }) {
+function HostDesk({ room, players, send, busy }: { room: Room; players: PlayerIndex; send: Send; busy: boolean }) {
   const [customize, toggle] = useState(false);
   const [timing, setTiming] = useState(room.settings);
-  const [increment, setIncrement] = useState('20');
+  const [confirmFinish, setConfirmFinish] = useState(false);
   const live = room.phase === 'live' || room.phase === 'nominations';
   const lot = room.lot;
   const settled = !lot || lot.stage === 'sold' || lot.stage === 'unsold';
   const sets = room.upcomingSets;
+  const canStart = room.teams.filter(team => team.managerId).length >= 2;
   return <section id="host-controls" className="panel panel-content host-desk"><div className="section-heading"><h2><Shield size={17} /> Host controls</h2><button className="icon-button" aria-label="Pacing and host settings" onClick={() => toggle(!customize)}><Settings2 size={18} /></button></div>
     <div className="host-actions">
-      {room.phase === 'lobby' && <button className="primary" disabled={busy || room.teams.some((entry) => !entry.managerId) || (sets !== undefined && !sets.some((set) => !set.skipped))} onClick={() => void send({ type: 'start' })}>Start auction <ArrowRight size={16} /></button>}
-      {room.phase === 'lobby' && room.teams.some((entry) => !entry.managerId) && <small className="muted">Every selected franchise needs a manager.</small>}
+      {room.phase === 'lobby' && <button className="primary" disabled={busy || !canStart || (sets !== undefined && !sets.some((set) => !set.skipped))} onClick={() => void send({ type: 'start' })}>Start auction <ArrowRight size={16} /></button>}
+      {room.phase === 'lobby' && !canStart && <small className="muted">At least two franchises must be claimed to start.</small>}
       {live && <button className="secondary" disabled={busy} onClick={() => void send({ type: room.paused ? 'resume' : 'pause' })}>{room.paused ? 'Resume auction' : 'Pause auction'}</button>}
       {live && (room.deadline !== null || room.pausedRemainingMs !== null) && <button className="secondary" disabled={busy} onClick={() => void send({ type: 'extend', seconds: 10 })}>+10 seconds</button>}
       {room.phase === 'live' && !settled && lot && <button className="primary" disabled={busy || room.paused} onClick={() => void send({ type: 'close', lotId: lot.id, revision: lot.revision })}>{closeLabels[lot.stage]}</button>}
       {room.phase === 'live' && settled && room.pool.length > 0 && <button className="secondary" disabled={busy || room.paused} onClick={() => void send({ type: 'draw' })}>Next player</button>}
       {room.phase === 'live' && settled && room.pool.length > 0 && <button className="secondary" disabled={busy || room.paused} onClick={() => void send({ type: 'accelerate' })}>Open nominations</button>}
       {room.phase === 'nominations' && <button className="primary" disabled={busy || room.paused} onClick={() => void send({ type: 'beginAccelerated' })}>Start accelerated round</button>}
-      {live && settled && <button className="secondary" disabled={busy || room.paused || room.teams.some((team) => team.roster.length < 18)} onClick={() => void send({ type: 'finish' })}>Finish auction</button>}
+      {live && <button className="secondary" disabled={busy} onClick={() => setConfirmFinish(true)}>Finish auction</button>}
     </div>
-    {!!sets?.length && <SetControls sets={sets} send={send} busy={busy} currentSet={!settled ? lot?.set : undefined}
+    {!!sets?.length && <SetControls sets={sets} players={players} send={send} busy={busy} currentSet={!settled ? lot?.set : undefined}
       canCall={room.phase === 'live' && settled && !room.paused} />}
-    {lot?.stage === 'open' && lot.price >= 30_000_000 && <form className="inline-form step-form" onSubmit={(event) => { event.preventDefault(); void send({ type: 'increment', amount: Number(increment) * 100_000 }); }}>
-      <label>Bid step (₹ lakh)<input type="number" min={20} required value={increment} onChange={(e) => setIncrement(e.target.value)} /></label>
-      <button className="secondary" disabled={busy || room.paused}>Set step</button>
-    </form>}
+    {!!room.upcomingAccelerated?.length && <details className="set-controls">
+      <summary><b>Upcoming accelerated players</b><span>{room.upcomingAccelerated.length} left</span><ChevronDown size={15} aria-hidden="true" /></summary>
+      <PlayersInQueue ids={room.upcomingAccelerated} players={players} />
+    </details>}
+    {live && confirmFinish && <Modal title="Finish the auction?" close={() => setConfirmFinish(false)}>
+      <p>Any lot still in progress will be cancelled. Completed sales are kept. Each team needs a legal playing XI to take part in the tournament.</p>
+      <div className="action-row"><button className="secondary" onClick={() => setConfirmFinish(false)}>Keep auction open</button>
+        <button className="primary" disabled={busy} onClick={() => { setConfirmFinish(false); void send({ type: 'finish' }); }}>End auction now</button></div>
+    </Modal>}
     {customize && <div className="options">
       {room.phase !== 'finished' && <form onSubmit={(event) => { event.preventDefault(); void send({ type: 'settings', settings: timing }); }}>
         <Timing settings={timing} change={setTiming} /><button className="secondary" disabled={busy}>Save future timings</button>
@@ -352,13 +419,37 @@ function Ledger({ room, players }: { room: Room; players: PlayerIndex }) {
 function LineupEditor({ squad, players, initial, busy, send }: { squad: Squad; players: PlayerIndex; initial: Lineup; busy: boolean; send: Send }) {
   const [impactIn, setImpactIn] = useState(initial.impact?.in ?? '');
   const [impactOut, setImpactOut] = useState(initial.impact?.out ?? '');
-  return <PlayerPicker players={players} ids={squad.roster} initial={initial.xi} limit={11} action="Save playing XI" busy={busy} submit={(ids) => {
-    void send({ type: 'lineup', lineup: { xi: ids, impact: impactIn && impactOut ? { in: impactIn, out: impactOut } : null } });
-  }} extras={(chosen) => <div className="impact-picks">
-    <label>Impact reserve<select value={chosen.includes(impactIn) ? '' : impactIn} onChange={(e) => setImpactIn(e.target.value)}><option value="">None</option>
-      {squad.roster.filter((id) => !chosen.includes(id)).map((id) => <option key={id} value={id}>{players[id]?.name}</option>)}</select></label>
-    <label>Replaces<select value={chosen.includes(impactOut) ? impactOut : ''} onChange={(e) => setImpactOut(e.target.value)}><option value="">Select a starter</option>
-      {chosen.map((id) => <option key={id} value={id}>{players[id]?.name}</option>)}</select></label></div>} />;
+  const countOverseas = (ids: string[]) => ids.filter(id => players[id]?.overseas).length;
+  const hasOverseasSlot = (id: string, chosen: string[]) => !players[id]?.overseas || countOverseas(chosen) < XI_OVERSEAS_LIMIT;
+  const canUseImpact = (id: string, chosen: string[]) => !chosen.includes(id) && hasOverseasSlot(id, chosen);
+  return <PlayerPicker players={players} ids={squad.roster} initial={initial.xi} limit={11} action="Mark ready" busy={busy}
+    canPick={hasOverseasSlot}
+    canSubmit={chosen => chosen.length === 11 && countOverseas(chosen) <= XI_OVERSEAS_LIMIT
+      && (!impactIn || (canUseImpact(impactIn, chosen) && chosen.includes(impactOut)))}
+    onSelectionChange={chosen => {
+      if (impactIn && !canUseImpact(impactIn, chosen)) {
+        setImpactIn('');
+        setImpactOut('');
+      } else if (impactOut && !chosen.includes(impactOut)) setImpactOut('');
+    }}
+    submit={ids => void send({ type: 'ready', lineup: { xi: ids, impact: impactIn ? { in: impactIn, out: impactOut } : null } })}
+    extras={chosen => <>
+      <p className="muted" role="status">{countOverseas(chosen)}/{XI_OVERSEAS_LIMIT} overseas starters
+        {countOverseas(chosen) >= XI_OVERSEAS_LIMIT && ' · Only an Indian reserve can be the Impact Player'}</p>
+      <div className="impact-picks">
+        <label>Impact reserve<select value={impactIn} onChange={(e) => {
+          setImpactIn(e.target.value);
+          if (!e.target.value) setImpactOut('');
+        }}><option value="">None</option>
+          {squad.roster.filter(id => !chosen.includes(id)).map(id =>
+            <option key={id} value={id} disabled={!canUseImpact(id, chosen)}>{players[id]?.name ?? id}</option>)}
+        </select></label>
+        <label>Replaces<select disabled={!impactIn} value={impactOut} onChange={e => setImpactOut(e.target.value)}>
+          <option value="">Select a starter</option>
+          {chosen.map(id => <option key={id} value={id}>{players[id]?.name ?? id}</option>)}
+        </select></label>
+      </div>
+    </>} />;
 }
 
 function Tournament({ room, squad, players, send, busy, token }: {
@@ -366,24 +457,33 @@ function Tournament({ room, squad, players, send, busy, token }: {
 }) {
   const [initial, setInitial] = useState<Lineup>();
   const [loadError, setLoadError] = useState('');
+  const [mode, setMode] = useState<SimulationMode>('builtin');
   const simulation = room.simulation;
-  const result = simulation?.result;
+  const result = simulation?.mode !== 'gemini' ? simulation?.result : undefined;
+  const evaluation = simulation?.mode === 'gemini' ? simulation.result : undefined;
+  const winners = result?.winnerIds ?? evaluation?.winnerIds;
   const pct = (chance: number) => (100 * chance).toFixed(1) + '%';
   const code = room.code;
   const teamId = squad?.id;
-  const suggestions = teamId ? room.lineups[teamId] : undefined;
+  const saved = teamId ? room.lineups[teamId] : undefined;
+  const rosterLoaded = squad?.roster.every(id => players[id]);
+  const ready = Boolean(teamId && room.readyTeams.includes(teamId));
+  const allReady = room.teams.every(team => room.readyTeams.includes(team.id));
+  const engine = room.geminiAvailable ? mode : 'builtin';
   useEffect(() => {
-    if (!teamId || simulation?.status === 'complete' || simulation?.status === 'running') return;
+    if (!teamId || saved || simulation?.status === 'complete' || simulation?.status === 'running') return;
     let active = true;
-    api<Lineup>('rooms/' + code + '/lineup', undefined, token).then((value) => active && setInitial(value))
+    api<Lineup>('rooms/' + code + '/lineup', undefined, token).then((value) => {
+      if (active) { setInitial(value); setLoadError(''); }
+    })
       .catch((error: Error) => active && setLoadError(error.message));
     return () => { active = false; };
-  }, [code, teamId, token, simulation?.status]);
-  return <section className="panel panel-content tournament"><div className="section-heading"><h2><Trophy size={20} /> Simulated tournament</h2>{result && <span>{result.iterations.toLocaleString()} seasons</span>}</div>
-    {simulation?.status === 'running' && <p role="status"><Activity size={18} /> Simulating seasons with the completed squads…</p>}
+  }, [code, teamId, token, simulation?.status, saved]);
+  return <section className="panel panel-content tournament"><div className="section-heading"><h2><Trophy size={20} /> Simulated tournament</h2>{result && <span>{result.iterations.toLocaleString()} seasons</span>}{evaluation && <span>Gemini evaluation</span>}</div>
+    {simulation?.status === 'running' && <p role="status"><Activity size={18} /> {simulation.mode === 'gemini' ? 'Gemini is evaluating the squads…' : 'Simulating seasons with the completed squads…'}</p>}
     {simulation?.error && <p className="error">{simulation.error}</p>}
+    {winners && <h3 className="trophy-result"><Medal size={24} />{winners.map((id) => room.teams.find((team) => team.id === id)?.name ?? id).join(' & ')}</h3>}
     {result ? <>
-      <h3 className="trophy-result"><Medal size={24} />{result.winnerIds.map((id) => room.teams.find((team) => team.id === id)?.name ?? id).join(' & ')}</h3>
       <div className="standings">{result.standings.map((entry) => {
         const team = room.teams.find((item) => item.id === entry.teamId)!;
         return <details key={team.id}><summary><Badge team={team} /><b>{team.name}</b><strong>{pct(entry.titleProbability)}</strong></summary>
@@ -393,11 +493,36 @@ function Tournament({ room, squad, players, send, busy, token }: {
         </details>;
       })}</div>
       <small className="muted">Model {result.modelVersion} · Seed {result.seed} · Form snapshot {room.catalogAsOf}</small>
+    </> : evaluation ? <>
+      <div className="standings">{evaluation.standings.map(entry => {
+        const team = room.teams.find(item => item.id === entry.teamId)!;
+        return <details key={team.id}><summary><Badge team={team} /><b>{team.name}</b><strong>{entry.score}/100</strong></summary>
+          <p><b>Strength</b> {entry.strength}</p><p><b>Weakness</b> {entry.weakness}</p>
+        </details>;
+      })}</div>
+      <small className="muted">Model {evaluation.modelVersion} · Form snapshot {room.catalogAsOf}</small>
     </> : simulation?.status !== 'running' && <>
-      <p>Compare your squads across 2,000 seasons using the same form snapshot. The host can start with suggested XIs or let managers set their own.</p>
-      {squad && (initial || suggestions) && <LineupEditor key={squad.id} squad={squad} players={players} initial={suggestions ?? initial!} busy={busy} send={send} />}
+      <p>Each manager must confirm their playing XI before the host can start.</p>
+      <ul className="readiness-list" aria-label="Franchise readiness">{room.teams.map(team =>
+        <li key={team.id}><Badge team={team} /><span>{room.readyTeams.includes(team.id) ? 'Ready' : 'Waiting'}</span></li>)}</ul>
+      {squad && ready && <button className="secondary" disabled={busy} onClick={() => void send({ type: 'unready' })}>Edit your lineup</button>}
+      {squad && !ready && !rosterLoaded && <p className="muted" role="status">Loading squad…</p>}
+      {squad && !ready && rosterLoaded && (saved || initial) && <>
+        {squad.roster.length < 11 && <p className="muted">Your squad has {squad.roster.length} players. You need 11 to mark ready.</p>}
+        <LineupEditor key={squad.id} squad={squad} players={players} initial={saved ?? initial!} busy={busy || squad.roster.length < 11} send={send} />
+      </>}
       {loadError && <p className="error">{loadError}</p>}
-      {room.hostId === room.me && <button className="primary" disabled={busy} onClick={() => void send({ type: 'simulate' })}><Trophy size={17} /> Simulate tournament</button>}
+      {room.hostId === room.me && <div className="simulation-controls">
+        <label>Evaluation method<select value={engine} disabled={busy} onChange={event => setMode(event.target.value as SimulationMode)}>
+          <option value="builtin">Built-in simulation</option>
+          <option value="gemini" disabled={!room.geminiAvailable}>Gemini AI evaluation</option>
+        </select></label>
+        {engine === 'gemini' ? <p className="muted">Send the selected squads and frozen player form to Gemini for a scored evaluation.</p>
+          : <p className="muted">Run 2,000 seeded seasons using the room’s form snapshot.</p>}
+        {!room.geminiAvailable && <small className="muted">Set GEMINI_API_KEY on the server to enable Gemini.</small>}
+        <button className="primary" disabled={busy || !allReady} onClick={() => void send({ type: 'simulate', mode: engine })}>
+          <Trophy size={17} /> {engine === 'gemini' ? 'Evaluate with Gemini' : 'Simulate tournament'}</button>
+      </div>}
     </>}
   </section>;
 }
@@ -467,7 +592,7 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
           {room.phase !== 'lobby' && <Ledger room={room} players={players} />}
         </div>
         <aside className="stack">
-          {!projector && room.hostId === room.me && <HostDesk room={room} send={send} busy={busy} />}
+          {!projector && room.hostId === room.me && <HostDesk room={room} players={players} send={send} busy={busy} />}
           {room.phase !== 'lobby' && <TeamTable room={room} players={players} send={send} busy={busy} />}
           <section className="panel panel-content"><div className="section-heading"><h2><Users size={17} /> In the room</h2><span>{room.members.filter((member) => member.connected).length} online</span></div>
             <ul className="members">{room.members.map((member) => <li key={member.id}><span className={member.connected ? 'status-dot' : 'status-dot offline'} />{member.name}{room.me === member.id && <small> (you)</small>}{room.hostId === member.id && <b>HOST</b>}</li>)}</ul>
@@ -477,7 +602,7 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
     </main>
     {help && <Modal title="Auction rules" close={() => setHelp(false)}><p>{room.mode === 'mega' ? 'Keep up to six eligible players through retentions and Right to Match. The provisional buyer gets one final increase before the former team matches or passes.' : 'Each team starts with its 2027 pre-auction squad and remaining purse. Released players may be bought by any participating team.'}</p>
       <p>Build an 18–25 player squad with at most eight overseas players. For the simulation, plan for a wicketkeeper and at least five bowling options within the four-overseas playing limit.</p>
-      <p>The auctioneer closes lots, recalls unsold players, and sets the pace. Your paddle always bids the exact amount it displays.</p>
+      <p>Open bids add ₹5L below ₹1Cr, ₹10L from ₹1Cr, ₹20L from ₹2Cr, and ₹25L from ₹5Cr. Your paddle bids the exact amount it displays.</p>
     </Modal>}
     {showWatch && <Modal title="Your watchlist" close={() => setShowWatch(false)}>
       {watchlist.length ? <ul className="watch-list">{watchlist.map((id) => <li key={id}><span>{players[id]?.name ?? id}</span><button className="icon-button" aria-label={'Remove ' + (players[id]?.name ?? id)} onClick={() => toggleWatch(id)}><X size={16} /></button></li>)}</ul> : <p className="muted">Star a player on their card to save them here.</p>}
@@ -496,7 +621,6 @@ function existingSession(): Credentials | undefined {
 }
 
 function App() {
-  const [catalog, setCatalog] = useState<Catalog>();
   const [credentials, setCredentials] = useState<Credentials | undefined>(existingSession);
   const [room, setRoom] = useState<Room>();
   const [roster, setRoster] = useState<Player[]>([]);
@@ -514,9 +638,6 @@ function App() {
     });
   }
 
-  useEffect(() => {
-    api<Catalog>('catalog').then(setCatalog).catch((problem: Error) => setError(problem.message));
-  }, []);
   useEffect(() => {
     if (!credentials) return;
     const controller = new AbortController();
@@ -562,7 +683,7 @@ function App() {
           setConnectionError('');
           loadRoster();
           delay = 1000;
-          const interval = simulationComplete ? 15_000 : phase === 'finished' ? 5_000
+          const interval = simulationComplete ? 15_000 : phase === 'finished' ? 2_500
             : document.hidden ? 2_500 : phase === 'lobby' ? 1_200 : 550;
           const elapsed = performance.now() - startedAt;
           retry = window.setTimeout(() => void listen(), Math.max(125, interval - elapsed) + Math.random() * 100);
@@ -642,7 +763,7 @@ function App() {
   if (credentials && room) return <AuctionRoom key={room.code} room={room} players={playerIndex} token={credentials.token}
     connection={connected} leave={leave} send={send} error={error || connectionError} busy={busy || !connected} />;
   if (credentials) return <main className="layout loading"><Brand leave={leave} /><p role="status">{error || connectionError || 'Connecting to the auction room…'}</p><button className="secondary" onClick={leave}>Room setup</button></main>;
-  return <Home catalog={catalog} invite={new URL(location.href).searchParams.get('room')?.toUpperCase() ?? ''} enter={enter} error={error} busy={busy} />;
+  return <Home invite={new URL(location.href).searchParams.get('room')?.toUpperCase() ?? ''} enter={enter} error={error} busy={busy} />;
 }
 
 createRoot(document.getElementById('root')!).render(new URLSearchParams(location.search).has('players') ? <PlayerDirectory /> : <App />);

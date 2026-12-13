@@ -7,6 +7,8 @@ const MIN_RESERVE = 30 * LAKH
 const MEGA_PURSE = 120 * CRORE
 const CAPPED_SLABS = [18, 14, 11, 18, 14]
 const REGULAR_MEGA_LOTS = 116
+const MIN_RESULT_SECONDS = 3
+const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 const roleOrder = ['Batter', 'All-rounder', 'Wicketkeeper', 'Fast bowler', 'Spinner', 'Bowler']
 // The five published role groups in each capped and uncapped block of the 2025 mega auction.
 const megaSetSizes = [
@@ -94,15 +96,17 @@ function buildSets(players, mode) {
 
 export function createRoom({ code, mode, teamIds, hostId, settings, catalog }, now = Date.now()) {
   requireRule(mode === 'mega' || mode === 'mini', 'Choose an auction format')
-  requireRule(Array.isArray(teamIds) && teamIds.length >= 2 && teamIds.length <= 10
-    && new Set(teamIds).size === teamIds.length, 'Choose 2–10 different franchises')
+  if (teamIds !== undefined) {
+    requireRule(Array.isArray(teamIds) && teamIds.length >= 2 && teamIds.length <= 10
+      && new Set(teamIds).size === teamIds.length, 'Choose 2–10 different franchises')
+  }
   const players = Object.fromEntries(catalog.players.map(player => [player.id, player]))
-  const teams = teamIds.map(id => {
-    const franchise = catalog.teams.find(team => team.id === id)
+  const franchises = teamIds?.map(id => catalog.teams.find(team => team.id === id)) ?? catalog.teams
+  const teams = franchises.map(franchise => {
     requireRule(franchise, 'An unknown franchise was selected')
     const priorRoster = franchise.roster.filter(playerId => Object.hasOwn(players, playerId))
     return {
-      id,
+      id: franchise.id,
       name: franchise.name,
       color: franchise.color,
       managerId: null,
@@ -169,17 +173,37 @@ function retain(room, team, playerIds) {
   team.rtmLeft = 6 - playerIds.length
 }
 
-function canSign(room, team, playerId, amount) {
-  const openSlots = MIN_SQUAD - team.roster.length - 1
-  const overseas = team.roster.filter(id => room.players[id].overseas).length
-  return team.roster.length < MAX_SQUAD && !team.roster.includes(playerId)
-    && (!room.players[playerId].overseas || overseas < OVERSEAS_LIMIT)
-    && Number.isSafeInteger(amount) && amount >= 0
-    && amount + Math.max(0, openSlots) * MIN_RESERVE <= team.purse
+function signingRestriction(room, team, amount) {
+  const player = room.players[room.lot.playerId]
+  if (team.roster.includes(player.id)) return `${player.name} already plays for ${team.name}.`
+  if (team.roster.length >= MAX_SQUAD) return `${team.name} has filled all ${MAX_SQUAD} squad spots.`
+  if (player.overseas && team.roster.filter(id => room.players[id].overseas).length >= OVERSEAS_LIMIT) {
+    return `${team.name} has filled all ${OVERSEAS_LIMIT} overseas squad slots.`
+  }
+  if (!Number.isSafeInteger(amount) || amount < 0) return 'Enter a valid whole-rupee bid.'
+  if (amount > team.purse) {
+    return `${team.name} has ${inr.format(team.purse)} left. This bid costs ${inr.format(amount)}.`
+  }
+  const openSlots = Math.max(0, MIN_SQUAD - team.roster.length - 1)
+  const reserve = openSlots * MIN_RESERVE
+  if (team.purse - amount < reserve) {
+    return `${team.name} must keep ${inr.format(reserve)} for ${openSlots} more ${openSlots === 1 ? 'player' : 'players'} after this bid to reach ${MIN_SQUAD}. This bid leaves ${inr.format(team.purse - amount)}.`
+  }
+  return null
 }
 
 function checkCanSign(room, team, amount) {
-  requireRule(canSign(room, team, room.lot.playerId, amount), 'Your purse or squad limits do not allow this bid')
+  const restriction = signingRestriction(room, team, amount)
+  requireRule(!restriction, restriction)
+}
+
+export function openBidRestrictions(room) {
+  const lot = room.lot
+  if (room.phase !== 'live' || lot?.stage !== 'open') return {}
+  return Object.fromEntries(room.teams.filter(team => team.id !== lot.leaderId).map(team => [team.id, {
+    bid: signingRestriction(room, team, askingPrice(lot)),
+    match: lot.tieAvailable ? signingRestriction(room, team, lot.price) : null,
+  }]))
 }
 
 function formerTeamFor(room, playerId) {
@@ -199,10 +223,7 @@ function rtmIneligibility(room, team) {
   const counts = retentionCounts(room, [...team.retained, ...team.rtmPlayers, player.id])
   if (counts.capped > 5) return 'The former franchise has used its five capped retention and RTM slots.'
   if (counts.uncapped > 2) return 'The former franchise has used its two uncapped retention and RTM slots.'
-  if (!canSign(room, team, lot.playerId, lot.price || lot.nextBid || player.reserve)) {
-    return 'The former franchise cannot match within its purse and squad limits.'
-  }
-  return null
+  return signingRestriction(room, team, lot.price || lot.nextBid || player.reserve)
 }
 
 export function rtmStatus(room) {
@@ -219,6 +240,7 @@ function setDeadline(room, deadline) {
 }
 
 function schedule(room, now, seconds) {
+  room.timerSpanMs = room.settings.timed ? seconds * 1_000 : null
   setDeadline(room, room.settings.timed ? now + seconds * 1_000 : null)
 }
 
@@ -255,7 +277,12 @@ export function upcomingAuctionSets(room) {
   if ((room.phase !== 'lobby' && room.phase !== 'live') || room.accelerated
     || (room.mode === 'mega' && room.lotCounter >= REGULAR_MEGA_LOTS)
     || room.teams.every(team => team.roster.length === MAX_SQUAD)) return []
-  return regularSetGroups(room).map(({ name, playerIds, skipped }) => ({ name, count: playerIds.length, skipped }))
+  return regularSetGroups(room).map(set => ({ ...set, count: set.playerIds.length }))
+}
+
+export function upcomingAcceleratedPlayers(room) {
+  return room.phase === 'live' && room.accelerated
+    && room.teams.some(team => team.roster.length < MAX_SQUAD) ? room.queue : []
 }
 
 export function nextAuctionSet(room) {
@@ -346,7 +373,6 @@ function draw(room, now) {
     formerTeamId: formerTeamFor(room, playerId),
     deadline: null,
     bids: [],
-    increment: 20 * LAKH,
     tieAvailable: false,
   }
   schedule(room, now, room.settings.openSeconds)
@@ -390,7 +416,7 @@ function settle(room, now, { teamId, rtm = false, sealedPremium = 0 } = {}) {
     bids: [...lot.bids],
   })
   const anyTeamNeedsPlayers = room.teams.some(team => team.roster.length < MAX_SQUAD)
-  if (room.pool.length && anyTeamNeedsPlayers) schedule(room, now, room.settings.nextSeconds)
+  if (room.pool.length && anyTeamNeedsPlayers) schedule(room, now, Math.max(MIN_RESULT_SECONDS, room.settings.nextSeconds))
   else setDeadline(room, null)
 }
 
@@ -415,11 +441,17 @@ function sellToLeader(room, now) {
   settle(room, now, { teamId: lot.leaderId, sealedPremium: lot.sealedPremium })
 }
 
-function stepAt(price, increment) {
+// IPL 2025 mega auction's open-bid ladder. The current bid determines the step.
+function stepAt(price) {
   if (price < CRORE) return 5 * LAKH
   if (price < 2 * CRORE) return 10 * LAKH
-  if (price < 3 * CRORE) return 20 * LAKH
-  return increment
+  if (price < 5 * CRORE) return 20 * LAKH
+  return 25 * LAKH
+}
+
+export function askingPrice(lot) {
+  if (lot.stage !== 'open') return null
+  return lot.price === 0 ? lot.nextBid : lot.price + stepAt(lot.price)
 }
 
 function addBid(room, teamId, amount, kind, now) {
@@ -434,16 +466,22 @@ function requireCurrentLot(lot, command) {
 function bid(room, team, command, now) {
   const lot = room.lot
   requireCurrentLot(lot, command)
-  requireRule(lot.stage === 'open' && lot.leaderId !== team.id, 'You cannot bid at this stage')
-  requireRule(command.amount === lot.nextBid, 'The asking price has changed')
+  requireRule(lot.stage === 'open', 'Open bidding has closed for this player')
+  requireRule(lot.leaderId !== team.id, 'Your team already leads this lot')
+  const asking = askingPrice(lot)
+  requireRule(command.amount === asking, `The asking price is exactly ${inr.format(asking)}. Review the current price.`)
   checkCanSign(room, team, command.amount)
   lot.price = command.amount
   lot.leaderId = team.id
-  lot.nextBid = lot.price + stepAt(lot.price, lot.increment)
+  lot.nextBid = askingPrice(lot)
   lot.revision += 1
   lot.tieAvailable = team.purse === lot.price
   addBid(room, team.id, lot.price, 'bid', now)
-  schedule(room, now, room.settings.bidSeconds)
+  if (room.settings.timed) {
+    const remaining = Math.max(room.settings.bidSeconds * 1_000, (room.deadline ?? now) - now + 750)
+    room.timerSpanMs = Math.max(room.timerSpanMs ?? 0, remaining)
+    setDeadline(room, now + remaining)
+  } else schedule(room, now, 0)
 }
 
 function openSealedBid(room, team, command, now) {
@@ -564,10 +602,12 @@ function resume(room, now) {
 
 function start(room, now) {
   requireRule(room.phase === 'lobby', 'The room has already started')
-  requireRule(room.teams.every(team => team.managerId), 'Every active franchise needs a manager')
+  const claimed = room.teams.filter(team => team.managerId)
+  requireRule(claimed.length >= 2, 'At least two franchises must be claimed before starting')
   const queue = regularQueue(room)
   requireRule(queue.length > 0, 'Restore a skipped set or choose a room with available players')
-  const contracted = new Set(room.teams.flatMap(team => team.roster))
+  const contracted = new Set(claimed.flatMap(team => team.roster))
+  room.teams = claimed
   room.pool = room.pool.filter(id => !contracted.has(id))
   room.queue = queue
   room.phase = 'live'
@@ -593,13 +633,14 @@ function beginAccelerated(room, now) {
 }
 
 function finish(room) {
-  requireRule((room.phase === 'live' && settled(room)) || room.phase === 'nominations',
-    'Finish the current lot before ending the auction')
-  const incomplete = room.teams.find(team => team.roster.length < MIN_SQUAD)
-  requireRule(!incomplete, incomplete ? incomplete.name + ' needs at least 18 players' : '')
+  requireRule(room.phase === 'live' || room.phase === 'nominations', 'There is no active auction to end')
+  if (!settled(room)) room.lot = null
   room.phase = 'finished'
   room.paused = false
   room.pausedRemainingMs = null
+  room.queue = []
+  room.nominationPool = []
+  room.nominations = {}
   setDeadline(room, null)
 }
 
@@ -609,14 +650,15 @@ export function applyCommand(room, actorId, command, now = Date.now()) {
   const host = actorId === room.hostId
   const team = room.teams.find(entry => entry.managerId === actorId)
   const lot = room.lot
-  const controlTypes = ['pause', 'resume', 'settings', 'handover', 'extend', 'editSetPlan']
+  const controlTypes = ['pause', 'resume', 'settings', 'handover', 'extend', 'editSetPlan', 'finish']
   requireRule(!room.paused || controlTypes.includes(type), 'The host has paused the auction')
   requireRule(room.deadline === null || now < room.deadline || controlTypes.includes(type),
     'The timer has expired. Review the updated room')
   if (type === 'claim') {
     requireRule(room.phase === 'lobby', 'Franchise selection is closed')
     const chosen = room.teams.find(entry => entry.id === command.teamId)
-    requireRule(chosen && (!chosen.managerId || chosen.managerId === actorId), 'That franchise is already taken')
+    requireRule(chosen, 'That franchise is unavailable in this room')
+    requireRule(!chosen.managerId || chosen.managerId === actorId, 'That franchise is already claimed')
     if (team && team !== chosen) {
       team.managerId = null
       if (room.mode === 'mega') retain(room, team, [])
@@ -660,16 +702,10 @@ export function applyCommand(room, actorId, command, now = Date.now()) {
         const extension = command.seconds * 1_000
         if (room.paused) room.pausedRemainingMs += extension
         else setDeadline(room, room.deadline + extension)
+        const remaining = room.paused ? room.pausedRemainingMs : room.deadline - now
+        room.timerSpanMs = Math.max(room.timerSpanMs ?? 0, remaining)
         break
       }
-      case 'increment':
-        requireRule(lot?.stage === 'open' && lot.price >= 3 * CRORE, 'Set the step after bidding reaches ₹3 crore')
-        requireRule(Number.isSafeInteger(command.amount) && command.amount >= 20 * LAKH
-          && Number.isSafeInteger(lot.price + command.amount), 'Set a bid increase of at least ₹20 lakh')
-        lot.increment = command.amount
-        lot.nextBid = lot.price + lot.increment
-        lot.revision += 1
-        break
       case 'accelerate':
         requireRule(room.phase === 'live' && settled(room) && room.pool.length, 'Open nominations between lots with a remaining pool')
         nominations(room)

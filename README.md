@@ -1,6 +1,6 @@
 # AuctionHub
 
-AuctionHub is a private multiplayer IPL auction game. An auctioneer invites friends, selects two to ten active franchises, and runs a live room. Each friend can claim one team. The host can also bid if they claim a team.
+AuctionHub is a private multiplayer IPL auction game. An auctioneer creates a room and invites friends. Each manager claims one franchise in the lobby, and the host can start once at least two franchises are claimed. Only claimed franchises enter the auction. The host can also bid if they claim a team.
 
 ## Run locally
 
@@ -19,11 +19,17 @@ Set `PORT` and `HOST` to configure the production listener. Set `AUCTIONHUB_DB` 
 ## Game formats
 
 - **Fantasy Mega 2027** uses the 2027-era player pool, ₹120 crore per team, and [IPL-style retentions](https://www.iplt20.com/news/article/ipl-governing-council-announces-tata-ipl-player-regulations-2025-27). After another franchise leads, the former team can signal RTM if eligible. The leader gets one chance to raise or hold, then the former team can match the final price or pass. A completed match uses one RTM card. Marquee and role sets precede accelerated nominations.
-- **IPL 2027 Mini** uses the dated pre-auction snapshot, official reserve prices, active franchises' retained squads, and their remaining purses. The snapshot includes the 9 December PBKS–GT trade. There are no RTMs in this preset. The mini uses the shared bidding increment ladder for gameplay.
-- **Room controls** include manual or timed auction, extension, pause and resume, finalizing a lot, accelerated nominations, and a standby host. Under **Auction sets**, the host can reorder, skip, or restore upcoming sets and call a different set between lots. **Restore default plan** reinstates the original order and clears skips. Skipped players remain available for accelerated nominations. The ledger records sold and unsold lots, final buyers, fees, and RTM outcomes.
-- **Tournament** runs 2,000 seeded seasons locally in a worker. Managers can review suggested XIs, set their own, and select an Impact Player. The team with the highest simulated title probability wins. The [model evaluation](server/simulation-backtest.md) includes the holdout results and their limits.
+- **IPL 2027 Mini** uses the dated pre-auction snapshot, official reserve prices, active franchises' retained squads, and their remaining purses. The snapshot includes the 9 December PBKS–GT trade. There are no RTMs in this preset.
+- **Open bidding** starts at the reserve. The game uses the reported IPL 2025 mega-auction ladder in both presets. With the current bid below ₹1 crore, the next bid adds ₹5 lakh. From ₹1 crore up to ₹2 crore it adds ₹10 lakh, from ₹2 crore up to ₹5 crore it adds ₹20 lakh, and at ₹5 crore or above it adds ₹25 lakh. [IPL 2025 auction coverage](https://www.outlookindia.com/sports/cricket/indian-premier-league-2025-ipl-mega-auction-day-1-live-updates-highlights-jeddah-saudi-arabia-bcci-kl-rahul-rishabh-pant)
+- **Room controls** include manual or timed auction, extension, pause and resume, finalizing a lot, accelerated nominations, and a standby host. Open **Auction sets** to see the remaining players, reorder or skip sets, or call a different set between lots. The host can finish a live or paused auction at any time. Finishing cancels the active lot and keeps completed sales. Timed play holds each result for at least three seconds before advancing.
+- **Squads** have up to eight overseas players. Each playing XI can include up to four overseas players. With four overseas starters, the Impact Player must be Indian. Open any franchise's desk to view its squad or download a branded PNG after the auction.
+- **Tournament** opens after each active franchise manager marks a legal XI ready. The host can run 2,000 seeded seasons with the built-in simulator or send the squads and frozen form data to Gemini for a scored evaluation. [Built-in model evaluation](server/simulation-backtest.md)
 
 The release uses React and TypeScript on the web, Node.js on the server, and SQLite for committed room snapshots and command receipts. HTTP submits commands. An authenticated server-sent stream sends each participant an updated snapshot and restores current state after reconnecting. Room state uses the catalog version selected at creation.
+
+### Enable Gemini
+
+Set the server-only `GEMINI_API_KEY` locally or add it as a secret in Vercel. If you save it in the gitignored `.env.local` file, launch the local production server with `node --env-file=.env.local server/index.mjs`. To use that file with the dev server, run `node --env-file=.env.local scripts/dev.mjs`. The optional `GEMINI_MODEL` overrides the default of Gemini 3.5 Flash-Lite. [Gemini model documentation](https://aistudio.google.com/docs/models)
 
 ## Data and verification
 
@@ -31,6 +37,7 @@ The [data notes](data/README.md) explain the official auction snapshot, player p
 
 ```sh
 npm test
+npm audit
 npm run build
 npx playwright install chromium
 npm run test:browser

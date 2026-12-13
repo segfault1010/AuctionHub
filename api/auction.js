@@ -3,8 +3,9 @@ import { randomBytes } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { catalogAsOf, catalogSources, catalogVersion, players, roomPlayerProfiles, teams } from '../data/catalog.mjs';
 import { applyCommand, createRoom, defaultSettings, tick } from '../server/auction.mjs';
-import { authenticate, copyRoomRecord, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, withRoomDeadline } from '../server/room-service.mjs';
+import { authenticate, copyRoomRecord, currentSimulation, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, simulationCommands, withRoomDeadline } from '../server/room-service.mjs';
 import { simulate, suggestLineup } from '../server/simulation.mjs';
+import { evaluateWithGemini } from '../server/gemini-simulation.mjs';
 import { mergePresence, presenceTiming, readPresence, updatePresence } from '../server/hosted-presence.mjs';
 import { isSupabaseRoom, readSupabaseRoom, supabaseConfigured, writeSupabaseRoom } from '../server/hosted-supabase.mjs';
 
@@ -108,10 +109,12 @@ function snapshot(record, actorId, now) {
 }
 
 function pollResponse(request, response, record, actorId) {
-  const online = connected(record, Date.now());
+  const now = Date.now();
+  const online = connected(record, now);
   const presence = record.members.map(({ id }) => Number(online.has(id))).join('');
   // This is only compared after authentication. Polls still revalidate storage and handle timers.
-  const version = record.sequence + '-' + presence;
+  const expiredRun = currentSimulation(record, now) !== record.simulation;
+  const version = record.sequence + '-' + presence + (expiredRun ? '-interrupted' : '');
   response.setHeader('X-AuctionHub-Version', version);
   if (request.headers['x-auctionhub-version'] === version) {
     response.writeHead(204, { 'Cache-Control': 'no-store' });
@@ -249,7 +252,6 @@ async function handle(request, response, abortSignal, route) {
   if (action !== 'commands' || method !== 'POST') throw new RequestError(404, 'Endpoint not found.');
   const command = await requestBody(request);
   if (typeof command.id !== 'string' || !/^[a-zA-Z0-9-]{12,80}$/.test(command.id)) throw new RequestError(400, 'A unique command ID is required.');
-  const simulationSeed = command.type === 'simulate' ? randomBytes(4).readUInt32LE(0) : undefined;
   let observed;
   const outcome = await changeRoom(code, abortSignal, async (record) => {
     const actorId = authenticate(request, record);
@@ -263,13 +265,21 @@ async function handle(request, response, abortSignal, route) {
     const key = actorId + ':' + command.id;
     if (Object.hasOwn(record.receipts, key)) return { changed: advanced, value: { room: snapshot(record, actorId, now) } };
     const candidate = copyRoomRecord(record);
+    let evaluation;
     try {
-      if (['lineup', 'simulate'].includes(command.type)) {
-        simulationCommand(candidate, actorId, command);
+      if (simulationCommands.has(command.type)) {
+        simulationCommand(candidate, actorId, command, now);
         if (command.type === 'simulate') {
-          const seed = simulationSeed;
-          const result = simulate({ teams: candidate.room.teams, players: Object.values(candidate.room.players), lineups: candidate.lineups, seed });
-          candidate.simulation = { status: 'complete', seed, result };
+          const { mode, seed } = candidate.simulation;
+          const input = { teams: candidate.room.teams, players: Object.values(candidate.room.players), lineups: candidate.lineups, seed };
+          if (mode === 'gemini') {
+            // Commit the claim before calling Gemini. Storage retries never repeat the external request.
+            const runId = candidate.sequence + 1;
+            Object.assign(candidate.simulation, { runId, expiresAt: now + 30_000 });
+            evaluation = { runId, actorId, input };
+          } else {
+            candidate.simulation = { status: 'complete', mode, seed, result: simulate(input) };
+          }
         }
       } else if (command.type === 'standby') {
         if (actorId !== candidate.room.hostId) throw new Error('Only the host can name a replacement host.');
@@ -286,8 +296,27 @@ async function handle(request, response, abortSignal, route) {
     candidate.presence[actorId] = Date.now();
     candidate.sequence += 1;
     Object.assign(record, candidate);
-    return { changed: true, value: { room: snapshot(record, actorId, Date.now()) } };
+    return { changed: true, value: { room: snapshot(record, actorId, Date.now()), evaluation } };
   });
+  if (outcome.evaluation) {
+    const { runId, actorId, input } = outcome.evaluation;
+    const simulation = { mode: 'gemini', seed: input.seed };
+    try {
+      simulation.result = await evaluateWithGemini(input, abortSignal);
+      simulation.status = 'complete';
+    } catch (error) {
+      simulation.status = 'failed';
+      simulation.error = error.message;
+    }
+    outcome.room = await changeRoom(code, abortSignal, (record) => {
+      if (record.simulation?.runId !== runId || currentSimulation(record)?.status !== 'running') {
+        return { changed: false, value: snapshot(record, actorId, Date.now()) };
+      }
+      record.simulation = simulation;
+      record.sequence += 1;
+      return { changed: true, value: snapshot(record, actorId, Date.now()) };
+    });
+  }
   return json(response, outcome.error ? 409 : 200, outcome.error ? { error: outcome.error } : outcome.room);
 }
 

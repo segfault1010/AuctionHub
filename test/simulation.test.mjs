@@ -62,7 +62,7 @@ test('a legal lineup respects ownership, batting order, bowlers and the overseas
   const lineup = suggestLineup({ team, players });
   assert.equal(lineup.xi.length, 11);
   validateLineup({ team, players, lineup });
-  assert.throws(() => validateLineup({ team, players, lineup: { xi: team.roster.slice(1) } }), /overseas/);
+  assert.throws(() => validateLineup({ team, players, lineup: { xi: team.roster.slice(1) } }), /5 overseas players. The limit is 4/);
   assert.throws(() => validateLineup({
     team, players, lineup: { xi: team.roster.slice(0, 11), impact: { in: team.roster[11], out: team.roster[1] } },
   }), /Impact Player must be Indian/);

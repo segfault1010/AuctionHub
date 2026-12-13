@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { nextAuctionSet, rtmStatus, upcomingAuctionSets } from './auction.mjs';
-import { suggestLineup, validateLineup } from './simulation.mjs';
+import { askingPrice, nextAuctionSet, openBidRestrictions, rtmStatus, upcomingAcceleratedPlayers, upcomingAuctionSets } from './auction.mjs';
+import { validateLineup } from './simulation.mjs';
+import { geminiConfigured } from './gemini-simulation.mjs';
 
 export const inviteAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const tokenHash = (token) => createHash('sha256').update(token).digest('hex');
@@ -100,20 +101,26 @@ export function roomView(record, actorId, connectedIds) {
     const { sealedOffers, ...details } = lot;
     publicLot = { ...details, sealedSubmitted: Object.keys(sealedOffers) };
   }
+  if (lot?.stage === 'open') publicLot = { ...lot, nextBid: askingPrice(lot) };
   const team = state.phase === 'nominations' && state.teams.find((item) => item.managerId === actorId);
   const hostOnline = connectedIds.has(state.hostId);
   return {
     ...state, lot: publicLot,
     nominations: state.phase === 'nominations' ? (team ? { [team.id]: nominations[team.id] ?? [] } : {}) : nominations,
-    nextSet: nextAuctionSet(record.room), rtm: rtmStatus(record.room),
+    nextSet: nextAuctionSet(record.room), rtm: rtmStatus(record.room), bidRestrictions: openBidRestrictions(record.room),
     sequence: record.sequence, serverNow: Date.now(),
     catalogVersion: record.dataVersion, catalogAsOf: record.dataAsOf,
     me: actorId,
-    ...(actorId === state.hostId ? { upcomingSets: upcomingAuctionSets(record.room) } : {}),
+    ...(actorId === state.hostId ? {
+      upcomingSets: upcomingAuctionSets(record.room),
+      upcomingAccelerated: upcomingAcceleratedPlayers(record.room),
+      geminiAvailable: geminiConfigured(),
+    } : {}),
     members: record.members.map(({ id, name }) => ({ id, name, connected: connectedIds.has(id) })),
     hostOnline, standbyHostId: record.standbyHostId,
-    simulation: record.simulation,
+    simulation: currentSimulation(record),
     lineups: record.lineups,
+    readyTeams: record.readyTeams ?? [],
   };
 }
 
@@ -125,25 +132,46 @@ export function authenticate(request, record) {
   return member.id;
 }
 
-export function simulationCommand(next, actorId, command) {
+export const simulationCommands = new Set(['lineup', 'ready', 'unready', 'simulate']);
+
+export function currentSimulation(record, now = Date.now()) {
+  const run = record.simulation;
+  if (run?.status === 'running' && run.expiresAt <= now) {
+    return { status: 'failed', mode: run.mode, seed: run.seed, error: 'The evaluation was interrupted. Try again.' };
+  }
+  return run;
+}
+
+export function simulationCommand(next, actorId, command, now = Date.now()) {
   if (next.room.phase !== 'finished') throw new Error('Finish the auction before setting lineups.');
-  if (['running', 'complete'].includes(next.simulation?.status)) throw new Error('Lineups are locked for this simulation.');
+  if (['running', 'complete'].includes(currentSimulation(next, now)?.status)) throw new Error('Lineups are locked for this simulation.');
   const team = next.room.teams.find((item) => item.managerId === actorId);
   const pool = Object.values(next.room.players);
-  if (command.type === 'lineup') {
+  if (command.type !== 'simulate') {
     if (!team) throw new Error('Claim a franchise to set its lineup.');
-    validateLineup({ team, players: pool, lineup: command.lineup });
-    next.lineups[team.id] = command.lineup;
+    if (command.type !== 'unready') {
+      validateLineup({ team, players: pool, lineup: command.lineup });
+      const { xi, impact } = command.lineup;
+      next.lineups[team.id] = { xi: [...xi], impact: impact ? { in: impact.in, out: impact.out } : null };
+    }
+    const ready = (next.readyTeams ?? []).filter(id => id !== team.id);
+    if (command.type === 'ready') ready.push(team.id);
+    next.readyTeams = ready;
     return;
   }
   if (actorId !== next.room.hostId) throw new Error('Only the host can start the simulation.');
   for (const entry of next.room.teams) {
-    const lineup = next.lineups[entry.id] ?? suggestLineup({ team: entry, players: pool });
-    if (!lineup) throw new Error(`${entry.name} needs a legal XI and enough bowling options.`);
-    next.lineups[entry.id] = lineup;
+    if (!entry.managerId || !next.readyTeams?.includes(entry.id)) {
+      throw new Error('Every franchise manager must mark their lineup ready.');
+    }
+    validateLineup({ team: entry, players: pool, lineup: next.lineups[entry.id] });
   }
+  const mode = command.mode ?? 'builtin';
+  if (mode !== 'builtin' && mode !== 'gemini') throw new Error('Choose the built-in simulator or Gemini.');
+  if (mode === 'gemini' && !geminiConfigured()) throw new Error('Set GEMINI_API_KEY on the server to use Gemini.');
   next.simulation = {
     status: 'running',
+    mode,
     seed: next.simulation?.seed ?? randomBytes(4).readUInt32LE(0),
   };
 }
