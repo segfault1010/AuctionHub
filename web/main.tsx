@@ -1,7 +1,7 @@
 import { createRoot } from 'react-dom/client';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  Activity, Monitor, ArrowDownRight, ArrowRight, BarChart3, Check, ChevronDown, ChevronLeft, CircleHelp, Clock3, Copy,
+  Activity, Monitor, ArrowRight, ArrowUpRight, BarChart3, Check, ChevronDown, ChevronLeft, CircleHelp, Clock3, Copy,
   Gavel, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
   Download, Trophy, Users, X,
 } from 'lucide-react';
@@ -10,7 +10,7 @@ import { api, RoomApiError, RoomConnectionError, commandId, money, watchRoom, ty
   type SimulationMode, type Squad } from './room';
 import { downloadSquad } from './squad-image';
 import { PlayerCard, PlayerDirectory, PlayerPortrait, playerDirectoryUrl } from './players';
-import { ThemeSwitch } from './theme';
+import { Brand, ThemeSwitch } from './theme';
 import './style.css';
 
 type PlayerIndex = Record<string, Player>;
@@ -31,6 +31,18 @@ const XI_OVERSEAS_LIMIT = 4;
 const setRoles: Record<string, string> = {
   BA: 'Batters', AL: 'All-rounders', WK: 'Wicketkeepers', FA: 'Fast bowlers', SP: 'Spinners',
 };
+const franchiseCrests = [
+  ['CSK', 'Chennai Super Kings', '#f1bd25'],
+  ['DC', 'Delhi Capitals', '#3081eb'],
+  ['GT', 'Gujarat Titans', '#6d95c7'],
+  ['KKR', 'Kolkata Knight Riders', '#a474d5'],
+  ['LSG', 'Lucknow Super Giants', '#2faac3'],
+  ['MI', 'Mumbai Indians', '#2381d0'],
+  ['PBKS', 'Punjab Kings', '#db3647'],
+  ['RR', 'Rajasthan Royals', '#ea649e'],
+  ['RCB', 'Royal Challengers Bengaluru', '#e54952'],
+  ['SRH', 'Sunrisers Hyderabad', '#ed7223'],
+] as const;
 
 function setDescription(set: string) {
   const match = /^(U?)(BA|AL|WK|FA|SP)(\d+)$/.exec(set);
@@ -39,10 +51,6 @@ function setDescription(set: string) {
 
 function Badge({ team }: { team: Pick<Franchise, 'id' | 'color'> }) {
   return <span className="team-badge" style={{ '--team': team.color } as CSSProperties}><img src={'/teams/' + team.id + '.webp'} alt="" width="32" height="32" />{team.id.toUpperCase()}</span>;
-}
-function Brand({ leave }: { leave?: () => void }) {
-  const wordmark = <><span className="brand-mark"><Gavel size={18} /></span><span>AuctionHub</span></>;
-  return leave ? <button className="brand" onClick={leave} aria-label="AuctionHub home">{wordmark}</button> : <a className="brand" href="./" aria-label="AuctionHub home">{wordmark}</a>;
 }
 function Modal({ title, close, children, style }: { title: string; close: () => void; children: ReactNode; style?: CSSProperties }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -75,25 +83,34 @@ function Home({ invite, enter, error, busy }: {
   const [timing, setTiming] = useState(sampleSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   return <>
-    <header className="top"><div className="nav layout"><Brand /><div className="header-actions"><ThemeSwitch /><a className="nav-directory" href={playerDirectoryUrl()}>Player directory</a></div></div></header>
+    <header className="top"><div className="nav layout"><Brand />
+      <nav className="home-nav" aria-label="Main navigation">
+        <a className="nav-directory" href="./" aria-current="page">Auction room</a>
+        <a className="nav-directory" href={playerDirectoryUrl()}>Player directory</a>
+      </nav>
+      <ThemeSwitch />
+    </div></header>
     <main className="layout home">
-      <section className="home-grid">
+      <section className="hero" aria-labelledby="home-title">
+        <img className="hero-art" src="/auction-hero.webp" alt="" width={1440} height={960} fetchPriority="high" />
         <div className="intro">
-          <div className="intro-top">Fantasy cricket</div>
-          <h1>The IPL <em>auction room</em></h1>
-          <p>Run a live fantasy cricket auction for two to ten IPL franchises. Set the rules, claim a team and bid against your friends.</p>
-          <figure className="stadium">
-            <img src="/hyderabad-cricket.jpg" alt="An evening IPL match at Rajiv Gandhi International Cricket Stadium in Hyderabad" width={960} height={720} fetchPriority="high" />
-            <figcaption><span>Hyderabad, 2025</span><span><a href="https://commons.wikimedia.org/wiki/File:Rajiv_Gandhi_International_Cricket_Stadium.jpg">Naren.Ayinala</a> / <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span></figcaption>
-          </figure>
+          <span className="intro-top">Fantasy cricket simulator</span>
+          <h1 id="home-title">IPL Auction <em>Room</em></h1>
+          <p>Claim a franchise, manage your purse and build your squad in a live auction with friends.</p>
+          <a className="league-source" href="https://www.iplt20.com/auction/2027/to-be-auctioned">
+            <img src="/ipl-league-mark.png" alt="TATA IPL" width={57} height={39} />
+            <span>Official IPL auction data <ArrowUpRight size={14} aria-hidden="true" /></span>
+          </a>
         </div>
+      </section>
+      <div className="home-grid">
         <form className="panel setup" onSubmit={(event) => {
           event.preventDefault();
           void (tab === 'create' ? enter('rooms', { name, mode: format, settings: timing })
             : enter('rooms/' + code + '/join', { name }));
         }}>
-          <div className="tabs"><button type="button" className={tab === 'create' ? 'selected' : ''} onClick={() => setTab('create')}>Create room</button>
-            <button type="button" className={tab === 'join' ? 'selected' : ''} onClick={() => setTab('join')}>Join room</button></div>
+          <div className="tabs"><button type="button" aria-pressed={tab === 'create'} onClick={() => setTab('create')}>Create room</button>
+            <button type="button" aria-pressed={tab === 'join'} onClick={() => setTab('join')}>Join room</button></div>
           <h2>{tab === 'create' ? 'Set up your auction' : 'Join the auction'}</h2>
           <label>Display name<input required maxLength={32} autoComplete="nickname" placeholder="e.g. Ananya" value={name} onChange={(e) => setName(e.target.value)} /></label>
           {tab === 'join' ? <label>Room code<input required maxLength={7} pattern="[A-Z2-9]{6}|S[A-Z2-9]{6}" autoCapitalize="characters" placeholder="Room code" value={code}
@@ -102,8 +119,7 @@ function Home({ invite, enter, error, busy }: {
               <button type="button" aria-pressed={format === 'mega'} onClick={() => setFormat('mega')}><strong>Fantasy Mega</strong><small>Retentions and right to match</small></button>
               <button type="button" aria-pressed={format === 'mini'} onClick={() => setFormat('mini')}><strong>2027 Mini</strong><small>Published squads · No RTM cards</small></button>
             </div></fieldset>
-            <p className="muted">Invite your friends after creating the room. Each manager claims a franchise in the lobby.</p>
-            <button type="button" className="quiet settings-toggle" onClick={() => setSettingsOpen(!settingsOpen)}><Settings2 size={16} /> Auction timings</button>
+            <button type="button" className="quiet settings-toggle" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}><Settings2 size={16} /> Auction timings</button>
             {settingsOpen && <Timing settings={timing} change={setTiming} />}
           </>}
           {error && <p className="error" role="alert">{error}</p>}
@@ -111,9 +127,25 @@ function Home({ invite, enter, error, busy }: {
             {tab === 'create' ? 'Create auction room' : 'Join auction room'}<ArrowRight size={18} /></button>
           <small className="privacy"><LockKeyhole size={13} /> Private rooms for friends</small>
         </form>
-      </section>
+        <div className="home-sidebar">
+          <section className="panel franchise-showcase" aria-labelledby="franchises-title">
+            <div className="section-heading"><h2 id="franchises-title">IPL Franchises</h2><span>2–10 per room</span></div>
+            <ul className="crest-grid">{franchiseCrests.map(([id, name, color]) => (
+              <li key={id} style={{ '--team': color } as CSSProperties} title={name}>
+                <img src={'/teams/' + id + '.webp'} alt="" width={42} height={42} />
+                <span aria-hidden="true">{id}</span><span className="visually-hidden">{name}</span>
+              </li>
+            ))}</ul>
+          </section>
+          <a className="panel scout-link" href={playerDirectoryUrl()}>
+            <span className="scout-icon"><Search size={21} aria-hidden="true" /></span>
+            <span><strong>Scout the player pool</strong><small>Browse the 2027 auction list and player stats</small></span>
+            <ArrowUpRight size={20} aria-hidden="true" />
+          </a>
+        </div>
+      </div>
     </main>
-    <footer className="layout site-footer"><span>AuctionHub · Independent IPL fan game</span><a href="https://www.iplt20.com/auction/2027/to-be-auctioned">2027 auction source <ArrowDownRight size={13} /></a></footer>
+    <footer className="layout site-footer"><span>AuctionHub · Independent IPL fan game</span></footer>
   </>;
 }
 

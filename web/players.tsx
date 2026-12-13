@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, ChevronRight, ImageOff, Search } from 'lucide-react';
-import { ThemeSwitch } from './theme';
+import { Brand, ThemeSwitch } from './theme';
 import { api, money, type Player, type StatLine } from './room';
 
 export function playerDirectoryUrl(room?: string) {
@@ -144,8 +144,8 @@ export function PlayerDirectory() {
   const focused = filtered.find((player) => player.id === selected) ?? filtered[0];
   const available = catalog?.players ?? [];
   return <>
-    <header className="top"><div className="nav layout">
-      <a className="brand" href={back} aria-label="AuctionHub home"><span className="brand-mark">AH</span><span>AuctionHub</span></a>
+    <header className="top directory-top"><div className="nav layout">
+      <Brand href={back} />
       <div className="header-actions"><ThemeSwitch /><a className="secondary directory-back" href={back}><ArrowLeft size={16} /> {returnRoom ? 'Back to room' : 'Auction setup'}</a></div>
     </div></header>
     <main className="layout directory">
