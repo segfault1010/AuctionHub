@@ -1,5 +1,5 @@
 export type Format = 'mega' | 'mini';
-export type Settings = { timed: boolean; openSeconds: number; bidSeconds: number; rtmSeconds: number; nextSeconds: number };
+export type Settings = { timed: boolean; openSeconds: number; bidSeconds: number; rtmSeconds: number };
 export type StatLine = { format?: string; competition?: string; from?: string; to?: string; matches?: number; runs?: number; dismissals?: number; wickets?: number; strikeRate?: number | null; economy?: number | null; source?: string };
 export type Player = {
   id: string; name: string; country: string; overseas: boolean; role: string; capped: boolean;

@@ -266,7 +266,7 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   assert.deepEqual(runtimeErrors, []);
 });
 
-test('the timed stage refills on a bid and shows both results before drawing', { timeout: 24_000 }, async (t) => {
+test('the timed stage refills on a bid and advances immediately after sold and unsold lots', { timeout: 24_000 }, async (t) => {
   const app = makeServer({ database: ':memory:' });
   await once(app.server.listen(0, '127.0.0.1'), 'listening');
   t.after(() => app.close());
@@ -284,7 +284,7 @@ test('the timed stage refills on a bid and shows both results before drawing', {
 
   const { code, token } = await post('', {
     name: 'Host', mode: 'mini',
-    settings: { openSeconds: 5, bidSeconds: 4, nextSeconds: 0 },
+    settings: { openSeconds: 5, bidSeconds: 4 },
   });
   const { token: guest } = await post('/' + code + '/join', { name: 'Guest' });
   await post('/' + code + '/commands', { id: 'claim-host-test', type: 'claim', teamId: 'RCB' }, token);
@@ -306,13 +306,11 @@ test('the timed stage refills on a bid and shows both results before drawing', {
   await page.getByRole('button', { name: 'You lead' }).waitFor();
   assert.ok(Number(await progress.getAttribute('aria-valuenow')) > beforeBid);
   await page.getByRole('button', { name: 'Close bidding' }).click();
-  await page.locator('.lot-result.sold').waitFor();
-  await page.getByRole('progressbar', { name: 'Time until next lot' }).waitFor();
-  await page.locator('.stage-top').getByText('Lot 2', { exact: true }).waitFor();
+  await page.locator('.stage-top').getByText('Lot 2', { exact: true }).waitFor({ timeout: 2_500 });
+  await page.locator('.ledger summary').filter({ hasText: /RCB · ₹/ }).waitFor();
   await awaitText(page, 'Royal Challengers Bengaluru has filled all 8 overseas squad slots.');
   assert.ok(await page.getByRole('button', { name: /^Bid ₹/ }).isDisabled());
   await page.getByRole('button', { name: 'Close bidding' }).click();
-  await page.locator('.lot-result.unsold').waitFor();
-  await page.getByRole('progressbar', { name: 'Time until next lot' }).waitFor();
-  await page.locator('.stage-top').getByText('Lot 3', { exact: true }).waitFor();
+  await page.locator('.stage-top').getByText('Lot 3', { exact: true }).waitFor({ timeout: 2_500 });
+  await page.locator('.ledger').getByText('Unsold', { exact: true }).waitFor();
 });

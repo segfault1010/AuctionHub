@@ -24,9 +24,9 @@ const closeLabels = {
 };
 const timingFields = [
   ['openSeconds', 'Opening bid'], ['bidSeconds', 'After each bid'],
-  ['rtmSeconds', 'RTM decision'], ['nextSeconds', 'Between players'],
+  ['rtmSeconds', 'RTM decision'],
 ] as const;
-const sampleSettings: Settings = { timed: true, openSeconds: 15, bidSeconds: 8, rtmSeconds: 15, nextSeconds: 5 };
+const sampleSettings: Settings = { timed: true, openSeconds: 15, bidSeconds: 8, rtmSeconds: 15 };
 const XI_OVERSEAS_LIMIT = 4;
 const setRoles: Record<string, string> = {
   BA: 'Batters', AL: 'All-rounders', WK: 'Wicketkeepers', FA: 'Fast bowlers', SP: 'Spinners',
@@ -68,7 +68,7 @@ function Timing({ settings, change }: { settings: Settings; change: (value: Sett
   return <div className="timing">
     <label className="check-line"><input type="checkbox" checked={settings.timed} onChange={(e) => change({ ...settings, timed: e.target.checked })} /> Timed auction</label>
     <div className="timing-grid">{timingFields.map(([key, label]) => <label key={key}>{label}
-      <span className="suffix"><input type="number" min={key === 'nextSeconds' ? 0 : 1} max={180} required
+      <span className="suffix"><input type="number" min={1} max={180} required
         value={Number.isNaN(settings[key]) ? '' : settings[key]} onChange={(e) => change({ ...settings, [key]: e.target.valueAsNumber })} />s</span>
     </label>)}</div>
   </div>;
@@ -234,17 +234,17 @@ function PlayerPicker({ ids, initial, players, limit, action, busy, submit, extr
 function Clock({ room }: { room: Room }) {
   const [now, setNow] = useState(Date.now());
   const [offset, setOffset] = useState(0);
-  const ticking = !room.paused && room.deadline !== null;
+  const lot = room.lot!;
+  const settled = lot.stage === 'sold' || lot.stage === 'unsold';
+  const ticking = !settled && !room.paused && room.deadline !== null;
   useEffect(() => { setOffset(room.serverNow - Date.now()); setNow(Date.now()); }, [room.serverNow]);
   useEffect(() => {
     if (!ticking) return;
     const timer = window.setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(timer);
   }, [ticking]);
-  const ms = room.paused ? room.pausedRemainingMs : room.deadline == null ? null : room.deadline - now - offset;
-  const lot = room.lot!;
-  const settled = lot.stage === 'sold' || lot.stage === 'unsold';
-  const fallbackSpan = settled ? room.settings.nextSeconds : lot.stage === 'open'
+  const ms = settled ? null : room.paused ? room.pausedRemainingMs : room.deadline == null ? null : room.deadline - now - offset;
+  const fallbackSpan = lot.stage === 'open'
     ? (lot.price ? room.settings.bidSeconds : room.settings.openSeconds) : room.settings.rtmSeconds;
   const remaining = Math.max(0, ms ?? 0);
   const span = Math.max(1, room.timerSpanMs ?? 1000 * fallbackSpan);
@@ -255,7 +255,7 @@ function Clock({ room }: { room: Room }) {
     style={{ '--clock-fill': percent + '%', '--clock-red': Math.max(0, 100 - percent * 1.5) + '%' } as CSSProperties}>
     <span className="lot-clock"><Clock3 size={17} />
       {room.paused ? 'Paused' : ms === null ? (settled ? 'Closed' : 'Manual') : String(seconds).padStart(2, '0') + 's'}</span>
-    {ms !== null && <div className="clock-track" role="progressbar" aria-label={settled ? 'Time until next lot' : 'Time remaining'}
+    {ms !== null && <div className="clock-track" role="progressbar" aria-label="Time remaining"
       aria-valuenow={Math.round(percent)} aria-valuetext={(room.paused ? 'Paused with ' : '') + seconds + ' seconds remaining'}><span /></div>}
   </div>;
 }

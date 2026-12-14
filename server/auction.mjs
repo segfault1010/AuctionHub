@@ -7,7 +7,6 @@ const MIN_RESERVE = 30 * LAKH
 const MEGA_PURSE = 120 * CRORE
 const CAPPED_SLABS = [18, 14, 11, 18, 14]
 const REGULAR_MEGA_LOTS = 116
-const MIN_RESULT_SECONDS = 3
 const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 const roleOrder = ['Batter', 'All-rounder', 'Wicketkeeper', 'Fast bowler', 'Spinner', 'Bowler']
 // The five published role groups in each capped and uncapped block of the 2025 mega auction.
@@ -21,7 +20,6 @@ export const defaultSettings = Object.freeze({
   openSeconds: 15,
   bidSeconds: 8,
   rtmSeconds: 15,
-  nextSeconds: 5,
 })
 
 function requireRule(condition, message) {
@@ -35,11 +33,10 @@ function readSettings(previous, patch = {}) {
     requireRule(typeof patch.timed === 'boolean', 'Choose manual or timed mode')
     settings.timed = patch.timed
   }
-  for (const field of ['openSeconds', 'bidSeconds', 'rtmSeconds', 'nextSeconds']) {
+  for (const field of ['openSeconds', 'bidSeconds', 'rtmSeconds']) {
     if (!Object.hasOwn(patch, field)) continue
     const seconds = patch[field]
-    const minimum = field === 'nextSeconds' ? 0 : 1
-    requireRule(Number.isInteger(seconds) && seconds >= minimum && seconds <= 180,
+    requireRule(Number.isInteger(seconds) && seconds >= 1 && seconds <= 180,
       'Timers must be whole seconds within their displayed ranges')
     settings[field] = seconds
   }
@@ -416,7 +413,7 @@ function settle(room, now, { teamId, rtm = false, sealedPremium = 0 } = {}) {
     bids: [...lot.bids],
   })
   const anyTeamNeedsPlayers = room.teams.some(team => team.roster.length < MAX_SQUAD)
-  if (room.pool.length && anyTeamNeedsPlayers) schedule(room, now, Math.max(MIN_RESULT_SECONDS, room.settings.nextSeconds))
+  if (room.settings.timed && room.pool.length && anyTeamNeedsPlayers) draw(room, now)
   else setDeadline(room, null)
 }
 
