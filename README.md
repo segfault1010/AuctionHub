@@ -1,6 +1,21 @@
 # AuctionHub
 
-AuctionHub is a private multiplayer IPL auction game. An auctioneer creates a room and invites friends. Each manager claims one franchise in the lobby, and the host can start once at least two franchises are claimed. Only claimed franchises enter the auction. The host can also bid if they claim a team.
+AuctionHub is an independent IPL fan game for private multiplayer auctions. Create a room, bid on players, and see how your squad performs in a simulated tournament.
+
+[Play AuctionHub on Vercel](https://auctionhub-iota.vercel.app/)
+
+## Play with friends
+
+1. Create a room and choose **Fantasy Mega 2027** or **IPL 2027 Mini**. Open **Auction timings** to choose timed or manual play.
+2. Share the room code or invite link. Each manager claims one franchise in the lobby, and the host can start once at least two franchises are claimed. The host can bid if they claim a team.
+3. Follow the current lot, timer, and exact bid price in the room. Use the auction ledger to review completed lots and the franchise desks to check squads and purses.
+
+## Site and room features
+
+- **IPL-inspired design** with trophy artwork blended into the landing banner, all ten franchise crests, and the TATA IPL logo beside the link to official auction data. The landing page, live room, and player directory share the theme, with light and dark modes.
+- **Player scouting** through a searchable directory with role filters, player profiles, portraits, and match records. The live room has a watchlist and a projector view.
+- **Animated results** show **SOLD** or **UNSOLD** for the completed lot. In timed play, the next player's timer and bidding open immediately while the result is visible.
+- **Sound effects** include a short chime for a bid, a gavel tap when a player is sold, and a descending tone when a player goes unsold. Use **Sound effects** in the room controls to turn them on or off. Sound starts off, and each browser remembers its own setting.
 
 ## Run locally
 
@@ -20,7 +35,7 @@ Set `PORT` and `HOST` to configure the production listener. Set `AUCTIONHUB_DB` 
 
 - **Fantasy Mega 2027** uses the 2027-era player pool, ₹120 crore per team, and [IPL-style retentions](https://www.iplt20.com/news/article/ipl-governing-council-announces-tata-ipl-player-regulations-2025-27). After another franchise leads, the former team can signal RTM if eligible. The leader gets one chance to raise or hold, then the former team can match the final price or pass. A completed match uses one RTM card. Marquee and role sets precede accelerated nominations.
 - **IPL 2027 Mini** uses the dated pre-auction snapshot, official reserve prices, active franchises' retained squads, and their remaining purses. The snapshot includes the 9 December PBKS–GT trade. There are no RTMs in this preset.
-- **Open bidding** starts at the reserve in both presets. The next bid adds ₹5 lakh below ₹1 crore, ₹10 lakh from ₹1 crore to just under ₹2 crore, and ₹25 lakh from ₹2 crore onwards.
+- **Open bidding** starts at the reserve in both presets. The next bid adds ₹5 lakh below ₹1 crore, ₹10 lakh from ₹1 crore to just under ₹2 crore, and ₹25 lakh from ₹2 crore onwards. For example, bidding at ₹2 crore advances to ₹2.25 crore, then ₹2.50 crore.
 - **Room controls** include manual or timed auction, extension, pause and resume, finalizing a lot, accelerated nominations, and a standby host. Open **Auction sets** to see the remaining players, reorder or skip sets, or call a different set between lots. The host can finish a live or paused auction at any time. Finishing cancels the active lot and keeps completed sales. In timed play, the next lot opens as soon as a player is sold or goes unsold. The auction ledger records every result. In manual play, the host calls the next player.
 - **Squads** have up to eight overseas players. Each playing XI can include up to four overseas players. With four overseas starters, the Impact Player must be Indian. Open any franchise's desk to view its squad or download a branded PNG after the auction.
 - **Tournament** opens after each active franchise manager marks a legal XI ready. The host can run 2,000 seeded seasons with the built-in simulator or send the squads and frozen form data to Gemini for a scored evaluation. [Built-in model evaluation](server/simulation-backtest.md)
@@ -43,7 +58,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Set `CHROMIUM_PATH` to use an existing Chromium executable. The browser test uses a temporary SQLite database and a local HTTP listener. It exercises separate desktop and mobile sessions, observes a shared bid and sale, restarts the server, and runs the tournament on the restored room.
+Set `CHROMIUM_PATH` to use an existing Chromium executable. The browser tests use isolated SQLite rooms and a local HTTP listener. They cover shared bidding across desktop and mobile, room recovery after a server restart, and tournament simulation. They also check the ₹2.25 crore bid after ₹2 crore, both animated results as the next lot opens, and sound playback with different settings per browser.
 
 ## Vercel deployment
 
