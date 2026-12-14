@@ -6,7 +6,7 @@ import {
   Download, Trophy, Users, X,
 } from 'lucide-react';
 import { api, RoomApiError, RoomConnectionError, commandId, money, watchRoom, type Command, type Format, type Franchise,
-  type Lineup, type Lot, type Player, type Room, type RoomSession, type Send, type Settings,
+  type Lineup, type Lot, type Player, type Room, type RoomSession, type Sale, type Send, type Settings,
   type SimulationMode, type Squad } from './room';
 import { downloadSquad } from './squad-image';
 import { PlayerCard, PlayerDirectory, PlayerPortrait, playerDirectoryUrl } from './players';
@@ -259,8 +259,22 @@ function Clock({ room }: { room: Room }) {
       aria-valuenow={Math.round(percent)} aria-valuetext={(room.paused ? 'Paused with ' : '') + seconds + ' seconds remaining'}><span /></div>}
   </div>;
 }
-function Stage({ room, player, squad, send, busy, starred, star }: {
-  room: Room; player: Player; squad?: Squad; send: Send; busy: boolean; starred: boolean; star: () => void;
+function LotResult({ result, players, teams }: { result: Sale; players: PlayerIndex; teams: Squad[] }) {
+  const sold = result.teamId !== null;
+  const buyer = sold ? teams.find(team => team.id === result.teamId) : undefined;
+  return <div className={'lot-result ' + (sold ? 'sold' : 'unsold')} role="status"
+    style={buyer ? { '--team': buyer.color } as CSSProperties : undefined}>
+    <span className="result-icon" aria-hidden="true">{sold ? <Check size={22} /> : <X size={22} />}</span>
+    <div className="result-details">
+      <span className="result-label"><strong>{sold ? 'SOLD' : 'UNSOLD'}</strong><small>Lot {result.lotId}</small></span>
+      <span>{players[result.playerId]?.name ?? result.playerId}{sold && ' · ' + money(result.amount)}</span>
+    </div>
+    {buyer && <span className="result-team"><Badge team={buyer} />{buyer.name}</span>}
+  </div>;
+}
+
+function Stage({ room, player, result, squad, send, busy, starred, star }: {
+  room: Room; player: Player; result: ReactNode; squad?: Squad; send: Send; busy: boolean; starred: boolean; star: () => void;
 }) {
   const lot = room.lot!;
   const team = room.teams.find((entry) => entry.id === lot.leaderId);
@@ -278,12 +292,7 @@ function Stage({ room, player, squad, send, busy, starred, star }: {
   const settled = lot.stage === 'sold' || lot.stage === 'unsold';
   return <section className="panel stage">
     <div className="stage-top"><span><b>Lot {lot.id}</b><i />{lot.set}<small>{setDescription(lot.set) !== lot.set && setDescription(lot.set)}</small></span><button className={'icon-button' + (starred ? ' starred' : '')} aria-label={starred ? 'Remove from watchlist' : 'Add to watchlist'} onClick={star}><Star size={19} /></button><Clock room={room} /></div>
-    {settled && <div className={'lot-result ' + lot.stage} role="status" style={team ? { '--team': team.color } as CSSProperties : undefined}>
-      <span className="result-icon">{lot.stage === 'sold' ? <Check size={22} /> : <X size={22} />}</span>
-      <div><strong>{lot.stage === 'sold' ? 'SOLD' : 'UNSOLD'}</strong>
-        <span>{player.name}{team && ' · ' + money(lot.price)}</span></div>
-      {team && <span className="result-team"><Badge team={team} />{team.name}</span>}
-    </div>}
+    {result}
     <PlayerCard key={player.id} player={player}>
     {rtmStage && <div className="rtm-status" role="status">
       <strong>{lot.stage === 'rtmOffer' ? 'Right to Match' : lot.stage === 'rtmRaise' ? 'RTM final offer' : 'RTM match decision'}</strong>
@@ -572,6 +581,10 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
   const squad = room.teams.find((entry) => entry.managerId === room.me);
   const host = room.members.find((member) => member.id === room.hostId);
   const player = room.lot ? players[room.lot.playerId] : undefined;
+  const lastResult = room.results.at(-1);
+  const lotResult = lastResult && (room.settings.timed || lastResult.lotId === room.lot?.id)
+    ? <LotResult key={lastResult.lotId} result={lastResult} players={players} teams={room.teams} />
+    : null;
   function toggleWatch(id: string) {
     const next = watchlist.includes(id) ? watchlist.filter((other) => other !== id) : [...watchlist, id];
     setWatchlist(next);
@@ -614,7 +627,8 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
                 return <small className="muted">{money(retainedCost * 10_000_000)} deduction · {6 - ids.length} RTM slots remaining</small>;
               }} />
           </section>}
-          {room.phase === 'live' && player && <Stage key={room.lot?.id} room={room} player={player} squad={projector ? undefined : squad} send={send} busy={busy} starred={watchlist.includes(player.id)} star={() => toggleWatch(player.id)} />}
+          {room.phase === 'live' && player && <Stage key={room.lot?.id} room={room} player={player} result={lotResult} squad={projector ? undefined : squad} send={send} busy={busy} starred={watchlist.includes(player.id)} star={() => toggleWatch(player.id)} />}
+          {room.settings.timed && (room.phase === 'nominations' || (room.phase === 'live' && !player)) && lotResult}
           {room.phase === 'live' && !player && <section className="panel panel-content"><h2>Waiting for the next lot</h2><p className="muted">The next drawn player appears here.</p></section>}
           {room.phase === 'nominations' && <section className="panel panel-content"><div className="section-heading"><h2>Accelerated nominations</h2><span>{room.nominationPool.length} available</span></div>
             <p>Nominate unsold or uncalled players you want to bring to the floor.</p>

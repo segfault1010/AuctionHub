@@ -266,7 +266,7 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   assert.deepEqual(runtimeErrors, []);
 });
 
-test('the timed stage refills on a bid and advances immediately after sold and unsold lots', { timeout: 24_000 }, async (t) => {
+test('timed auctions show sold and unsold effects while the next lot is already open', { timeout: 24_000 }, async (t) => {
   const app = makeServer({ database: ':memory:' });
   await once(app.server.listen(0, '127.0.0.1'), 'listening');
   t.after(() => app.close());
@@ -293,9 +293,11 @@ test('the timed stage refills on a bid and advances immediately after sold and u
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
   t.after(() => browser.close());
   const page = await browser.newPage();
+  const guestPage = await browser.newPage({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
   page.setDefaultTimeout(8_000);
   await page.addInitScript(session => sessionStorage.setItem('auctionhub-session', JSON.stringify(session)), { code, token });
-  await page.goto(base + '/?room=' + code);
+  await guestPage.addInitScript(session => sessionStorage.setItem('auctionhub-session', JSON.stringify(session)), { code, token: guest });
+  await Promise.all([page.goto(base + '/?room=' + code), guestPage.goto(base + '/?room=' + code)]);
   await page.getByRole('button', { name: 'Start auction' }).click();
   const progress = page.getByRole('progressbar', { name: 'Time remaining' });
   await progress.waitFor();
@@ -305,12 +307,30 @@ test('the timed stage refills on a bid and advances immediately after sold and u
   await page.getByRole('button', { name: /^Bid ₹/ }).click();
   await page.getByRole('button', { name: 'You lead' }).waitFor();
   assert.ok(Number(await progress.getAttribute('aria-valuenow')) > beforeBid);
+  const soldPlayer = await page.locator('.stage h2').innerText();
   await page.getByRole('button', { name: 'Close bidding' }).click();
-  await page.locator('.stage-top').getByText('Lot 2', { exact: true }).waitFor({ timeout: 2_500 });
+  for (const viewer of [page, guestPage]) {
+    await viewer.locator('.stage-top').getByText('Lot 2', { exact: true }).waitFor({ timeout: 2_500 });
+    const sold = viewer.locator('.lot-result.sold');
+    await sold.getByText('SOLD', { exact: true }).waitFor();
+    assert.match(await sold.innerText(), /Lot 1/);
+    assert.ok((await sold.innerText()).includes(soldPlayer));
+    await viewer.getByRole('progressbar', { name: 'Time remaining' }).waitFor();
+  }
   await page.locator('.ledger summary').filter({ hasText: /RCB · ₹/ }).waitFor();
   await awaitText(page, 'Royal Challengers Bengaluru has filled all 8 overseas squad slots.');
   assert.ok(await page.getByRole('button', { name: /^Bid ₹/ }).isDisabled());
+  const unsoldPlayer = await page.locator('.stage h2').innerText();
   await page.getByRole('button', { name: 'Close bidding' }).click();
-  await page.locator('.stage-top').getByText('Lot 3', { exact: true }).waitFor({ timeout: 2_500 });
+  for (const viewer of [page, guestPage]) {
+    await viewer.locator('.stage-top').getByText('Lot 3', { exact: true }).waitFor({ timeout: 2_500 });
+    const unsold = viewer.locator('.lot-result.unsold');
+    await unsold.getByText('UNSOLD', { exact: true }).waitFor();
+    assert.match(await unsold.innerText(), /Lot 2/);
+    assert.ok((await unsold.innerText()).includes(unsoldPlayer));
+    assert.equal(await viewer.locator('.lot-result.sold').count(), 0);
+    await viewer.getByRole('progressbar', { name: 'Time remaining' }).waitFor();
+  }
   await page.locator('.ledger').getByText('Unsold', { exact: true }).waitFor();
+  assert.equal(await guestPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });

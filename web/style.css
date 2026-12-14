@@ -265,6 +265,9 @@ legend span{float:right;color:var(--muted);font-weight:500}
 .clock-track span{display:block;width:var(--clock-fill);height:100%;border-radius:inherit;background:color-mix(in srgb,#c42d42 var(--clock-red),#187d73);transition:width 140ms linear,background-color 180ms linear}
 .lot-result{--team:#7d8da8;display:flex;align-items:center;gap:12px;padding:12px 20px;border-left:5px solid var(--team);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--team) 14%,var(--panel));animation:result-in 350ms ease-out both}
 .lot-result strong{display:block;font-size:1.35rem;line-height:1.1;letter-spacing:.05em}
+.lot-result .result-details{min-width:0;overflow-wrap:anywhere}
+.lot-result .result-label{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 9px;margin-bottom:3px}
+.lot-result .result-label small{font-size:.72rem;font-weight:700;white-space:nowrap}
 .lot-result .result-icon{display:grid;place-items:center;height:36px;width:36px;flex:none;border-radius:50%;background:var(--panel)}
 .lot-result .result-team{margin-left:auto;display:flex;align-items:center;gap:8px;font-weight:700;text-align:right}
 @keyframes result-in{from{opacity:.35;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
@@ -499,7 +502,7 @@ summary span:not(.team-badge),.ledger details p,.ledger details ul,.standings ul
   .stage-top small { flex-basis: 100%; }
   .lot-timing { min-width:58px; }
   .lot-result { padding:10px 11px; }
-  .lot-result .result-team { font-size:.78rem; }
+  .lot-result .result-team { min-width:0; font-size:.78rem; overflow-wrap:anywhere; }
   .lead-label { flex-wrap: wrap; }
   .bid-actions .primary { padding-inline: 11px; }
 }
