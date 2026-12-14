@@ -330,7 +330,7 @@ test('timed rooms play each bid and result cue for listeners who enable sound', 
   await guestSound.click();
   assert.deepEqual(await guestPage.evaluate(() => window.auctionCues), []);
 
-  await guestPage.getByRole('button', { name: /^Bid ₹/ }).click();
+  await guestPage.getByRole('button', { name: 'Bid ₹2.25 Cr', exact: true }).click();
   await page.locator('.lead-label').filter({ hasText: 'Leading · Gujarat Titans' }).waitFor();
   await page.getByRole('button', { name: /^Bid ₹/ }).click();
   await page.getByRole('button', { name: 'You lead' }).waitFor();

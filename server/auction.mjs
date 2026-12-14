@@ -438,11 +438,10 @@ function sellToLeader(room, now) {
   settle(room, now, { teamId: lot.leaderId, sealedPremium: lot.sealedPremium })
 }
 
-// IPL 2025 mega auction's open-bid ladder. The current bid determines the step.
+// The current bid determines the next step in both auction formats.
 function stepAt(price) {
   if (price < CRORE) return 5 * LAKH
   if (price < 2 * CRORE) return 10 * LAKH
-  if (price < 5 * CRORE) return 20 * LAKH
   return 25 * LAKH
 }
 

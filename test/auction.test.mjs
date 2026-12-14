@@ -263,17 +263,18 @@ test('open bidding enforces exact card prices at every bracket, including restor
   const { room, act, lot } = fixture({ mode: 'mini', extra })
   act('host', 'start')
   const bids = [95, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200,
-    220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420, 440, 460, 480, 500, 525, 550]
+    225, 250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500, 525, 550]
   for (const [index, amount] of bids.entries()) {
     const team = index % 2 ? 'hyderabad' : 'punjab'
     assert.equal(room.lot.nextBid, amount * lakh)
+    if (amount === 225) assert.throws(() => lot(team, 'bid', { amount: 220 * lakh }), /asking price/)
     assert.throws(() => lot(team, 'bid', { amount: amount * lakh + 1 }), /asking price/)
     lot(team, 'bid', { amount: amount * lakh })
   }
   room.lot.nextBid = 570 * lakh
   assert.equal(askingPrice(room.lot), 575 * lakh)
-  assert.throws(() => lot('hyderabad', 'bid', { amount: 570 * lakh }), /asking price/)
-  lot('hyderabad', 'bid', { amount: 575 * lakh })
+  assert.throws(() => lot('punjab', 'bid', { amount: 570 * lakh }), /asking price/)
+  lot('punjab', 'bid', { amount: 575 * lakh })
 })
 
 test('timed lots advance immediately after sales and unsold results despite legacy timer settings', () => {

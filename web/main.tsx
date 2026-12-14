@@ -657,7 +657,7 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
     </main>
     {help && <Modal title="Auction rules" close={() => setHelp(false)}><p>{room.mode === 'mega' ? 'Keep up to six eligible players through retentions and Right to Match. The provisional buyer gets one final increase before the former team matches or passes.' : 'Each team starts with its 2027 pre-auction squad and remaining purse. Released players may be bought by any participating team.'}</p>
       <p>Build an 18–25 player squad with at most eight overseas players. For the simulation, plan for a wicketkeeper and at least five bowling options within the four-overseas playing limit.</p>
-      <p>Open bids add ₹5L below ₹1Cr, ₹10L from ₹1Cr, ₹20L from ₹2Cr, and ₹25L from ₹5Cr. Your paddle bids the exact amount it displays.</p>
+      <p>Open bids add ₹5L below ₹1Cr, ₹10L from ₹1Cr up to ₹2Cr, and ₹25L from ₹2Cr onwards. Your paddle bids the exact amount it displays.</p>
     </Modal>}
     {showWatch && <Modal title="Your watchlist" close={() => setShowWatch(false)}>
       {watchlist.length ? <ul className="watch-list">{watchlist.map((id) => <li key={id}><span>{players[id]?.name ?? id}</span><button className="icon-button" aria-label={'Remove ' + (players[id]?.name ?? id)} onClick={() => toggleWatch(id)}><X size={16} /></button></li>)}</ul> : <p className="muted">Star a player on their card to save them here.</p>}
