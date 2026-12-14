@@ -97,7 +97,7 @@ small,.muted{color:var(--muted)}
   min-height:364px;
   margin-bottom:24px;
   border-radius:14px;
-  background:#050f2b;
+  background:radial-gradient(ellipse at 88% 46%,#102d52 0%,#070f2c 58%);
   color:#fff;
   box-shadow:0 12px 28px #061c5333;
 }
@@ -106,9 +106,18 @@ small,.muted{color:var(--muted)}
   position:absolute;
   z-index:-1;
   inset:0;
-  background:linear-gradient(90deg,#070f2c 0%,#070f2c 24%,#070f2cee 35%,#070f2c2a 57%,transparent 72%);
+  background:linear-gradient(0deg,#070f2c66,transparent 31%);
 }
-.hero-art{position:absolute;z-index:-2;inset:0 0 0 auto;width:72%;height:100%;object-fit:cover;object-position:right 42%}
+.hero-art{
+  position:absolute;
+  z-index:-2;
+  inset:0 0 0 auto;
+  width:min(62%,570px);
+  height:100%;
+  object-fit:cover;
+  object-position:right 52%;
+  mask-image:linear-gradient(90deg,transparent 24%,#000 49%);
+}
 .intro{padding:32px clamp(26px,4.4vw,62px)}
 .intro-top{display:flex;align-items:center;gap:9px;color:var(--accent);font-size:.73rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase}
 .intro-top::before{content:"";width:14px;height:3px;transform:skewX(-24deg);background:currentColor}
@@ -297,8 +306,14 @@ summary span:not(.team-badge),.ledger details p,.ledger details ul,.standings ul
   .home,.room{padding-block:14px 24px}
   .home-nav a[aria-current=page]{display:none}
   .hero{align-items:start;min-height:0;margin-bottom:16px;border-radius:11px}
-  .hero-art{inset:auto 0 0;width:100%;height:100%;object-position:69% 50%}
-  .hero::after{background:linear-gradient(90deg,#060f2cf5,#060f2c92 63%,#060f2c50)}
+  .hero-art{
+    inset:auto -62px 0 auto;
+    width:min(100%,420px);
+    height:auto;
+    mask-image:linear-gradient(90deg,transparent 24%,#000 49%),linear-gradient(180deg,transparent,#000 17%);
+    mask-composite:intersect;
+  }
+  .hero::after{background:linear-gradient(90deg,#070f2c 12%,#070f2ccc 51%,transparent 100%),linear-gradient(0deg,#070f2c59,transparent 26%)}
   .intro{padding:23px 16px}
   .home-grid,.room-grid{grid-template-columns:1fr}
   .intro h1{font-size:clamp(57px,12vw,78px);margin-block:12px 11px}

@@ -92,7 +92,7 @@ function Home({ invite, enter, error, busy }: {
     </div></header>
     <main className="layout home">
       <section className="hero" aria-labelledby="home-title">
-        <img className="hero-art" src="/auction-hero.webp" alt="" width={1440} height={960} fetchPriority="high" />
+        <img className="hero-art" src="/ipl-trophy-hero.webp" alt="" width={503} height={380} fetchPriority="high" />
         <div className="intro">
           <span className="intro-top">Fantasy cricket simulator</span>
           <h1 id="home-title">IPL Auction <em>Room</em></h1>
