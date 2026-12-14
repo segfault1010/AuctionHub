@@ -348,5 +348,18 @@ test('the purse-exhaustion tiebreak charges the sealed premium separately', () =
   assert.equal(room.lot.stage, 'sold')
   assert.equal(room.results[1].teamId, 'PBKS')
   assert.equal(room.results[1].sealedPremium, 25 * lakh)
+  assert.deepEqual(room.results[1].bids.filter(bid => bid.kind === 'sealedPremium').map(bid => bid.submitted), [true, true])
   assert.equal(room.teams[0].purse, 38 * crore)
+})
+
+test('sealed results distinguish an explicit zero premium from a default', () => {
+  const { room, act, lot } = fixture({ mode: 'mini' })
+  room.teams[1].purse = 2 * crore
+  act('host', 'start')
+  lot('hyderabad', 'bid', { amount: 2 * crore })
+  lot('punjab', 'matchTie')
+  lot('hyderabad', 'sealedBid', { amount: 0 })
+  lot('host', 'close')
+  const premiums = room.results[0].bids.filter(bid => bid.kind === 'sealedPremium')
+  assert.deepEqual(premiums.map(({ amount, submitted }) => [amount, submitted]), [[0, true], [0, false]])
 })

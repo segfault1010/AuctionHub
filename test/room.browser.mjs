@@ -266,7 +266,7 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   assert.deepEqual(runtimeErrors, []);
 });
 
-test('timed auctions show sold and unsold effects while the next lot is already open', { timeout: 24_000 }, async (t) => {
+test('timed rooms play each bid and result cue for listeners who enable sound', { timeout: 30_000 }, async (t) => {
   const app = makeServer({ database: ':memory:' });
   await once(app.server.listen(0, '127.0.0.1'), 'listening');
   t.after(() => app.close());
@@ -295,9 +295,26 @@ test('timed auctions show sold and unsold effects while the next lot is already 
   const page = await browser.newPage();
   const guestPage = await browser.newPage({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
   page.setDefaultTimeout(8_000);
+  guestPage.setDefaultTimeout(8_000);
+  for (const viewer of [page, guestPage]) {
+    await viewer.addInitScript(() => {
+      window.auctionCues = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        window.auctionCues.push(Math.round(this.buffer.duration * 1_000));
+        return start.apply(this, args);
+      };
+    });
+  }
   await page.addInitScript(session => sessionStorage.setItem('auctionhub-session', JSON.stringify(session)), { code, token });
   await guestPage.addInitScript(session => sessionStorage.setItem('auctionhub-session', JSON.stringify(session)), { code, token: guest });
   await Promise.all([page.goto(base + '/?room=' + code), guestPage.goto(base + '/?room=' + code)]);
+  const hostSound = page.getByRole('button', { name: 'Sound effects', exact: true });
+  const guestSound = guestPage.getByRole('button', { name: 'Sound effects', exact: true });
+  assert.equal(await hostSound.getAttribute('aria-pressed'), 'false');
+  await hostSound.click();
+  assert.equal(await hostSound.getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.evaluate(() => localStorage.getItem('auctionhub-sound-effects')), 'on');
   await page.getByRole('button', { name: 'Start auction' }).click();
   const progress = page.getByRole('progressbar', { name: 'Time remaining' });
   await progress.waitFor();
@@ -307,6 +324,16 @@ test('timed auctions show sold and unsold effects while the next lot is already 
   await page.getByRole('button', { name: /^Bid ₹/ }).click();
   await page.getByRole('button', { name: 'You lead' }).waitFor();
   assert.ok(Number(await progress.getAttribute('aria-valuenow')) > beforeBid);
+  await page.waitForFunction(() => window.auctionCues.length >= 1);
+  await guestPage.locator('.lead-label').filter({ hasText: 'Leading · Royal Challengers Bengaluru' }).waitFor();
+  assert.deepEqual(await guestPage.evaluate(() => window.auctionCues), []);
+  await guestSound.click();
+  assert.deepEqual(await guestPage.evaluate(() => window.auctionCues), []);
+
+  await guestPage.getByRole('button', { name: /^Bid ₹/ }).click();
+  await page.locator('.lead-label').filter({ hasText: 'Leading · Gujarat Titans' }).waitFor();
+  await page.getByRole('button', { name: /^Bid ₹/ }).click();
+  await page.getByRole('button', { name: 'You lead' }).waitFor();
   const soldPlayer = await page.locator('.stage h2').innerText();
   await page.getByRole('button', { name: 'Close bidding' }).click();
   for (const viewer of [page, guestPage]) {
@@ -320,6 +347,12 @@ test('timed auctions show sold and unsold effects while the next lot is already 
   await page.locator('.ledger summary').filter({ hasText: /RCB · ₹/ }).waitFor();
   await awaitText(page, 'Royal Challengers Bengaluru has filled all 8 overseas squad slots.');
   assert.ok(await page.getByRole('button', { name: /^Bid ₹/ }).isDisabled());
+  await page.waitForFunction(() => window.auctionCues.length >= 4);
+  await guestPage.waitForFunction(() => window.auctionCues.length >= 3);
+  assert.deepEqual(await page.evaluate(() => window.auctionCues), [120, 120, 120, 260]);
+  assert.deepEqual(await guestPage.evaluate(() => window.auctionCues), [120, 120, 260]);
+  await hostSound.click();
+  assert.equal(await page.evaluate(() => localStorage.getItem('auctionhub-sound-effects')), 'off');
   const unsoldPlayer = await page.locator('.stage h2').innerText();
   await page.getByRole('button', { name: 'Close bidding' }).click();
   for (const viewer of [page, guestPage]) {
@@ -332,5 +365,8 @@ test('timed auctions show sold and unsold effects while the next lot is already 
     await viewer.getByRole('progressbar', { name: 'Time remaining' }).waitFor();
   }
   await page.locator('.ledger').getByText('Unsold', { exact: true }).waitFor();
+  await guestPage.waitForFunction(() => window.auctionCues.length >= 4);
+  assert.deepEqual(await page.evaluate(() => window.auctionCues), [120, 120, 120, 260]);
+  assert.deepEqual(await guestPage.evaluate(() => window.auctionCues), [120, 120, 260, 320]);
   assert.equal(await guestPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });

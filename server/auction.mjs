@@ -497,7 +497,12 @@ function revealSealedBids(room, now) {
   const lot = room.lot
   const entrants = lot.sealedTeamIds
   const offers = entrants.map(id => [id, lot.sealedOffers[id] ?? 0])
-  for (const [id, amount] of offers) addBid(room, id, amount, 'sealedPremium', now)
+  for (const [teamId, amount] of offers) {
+    lot.bids.push({
+      teamId, amount, kind: 'sealedPremium', at: now,
+      submitted: Object.hasOwn(lot.sealedOffers, teamId),
+    })
+  }
   // A tied sealed premium leaves the first bidder in front under the game's tiebreak rules.
   const [winner, premium] = offers[1][1] > offers[0][1] ? offers[1] : offers[0]
   lot.leaderId = winner

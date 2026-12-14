@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import {
   Activity, Monitor, ArrowRight, ArrowUpRight, BarChart3, Check, ChevronDown, ChevronLeft, CircleHelp, Clock3, Copy,
   Gavel, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
-  Download, Trophy, Users, X,
+  Download, Trophy, Users, Volume2, VolumeX, X,
 } from 'lucide-react';
 import { api, RoomApiError, RoomConnectionError, commandId, money, watchRoom, type Command, type Format, type Franchise,
   type Lineup, type Lot, type Player, type Room, type RoomSession, type Sale, type Send, type Settings,
@@ -11,6 +11,7 @@ import { api, RoomApiError, RoomConnectionError, commandId, money, watchRoom, ty
 import { downloadSquad } from './squad-image';
 import { PlayerCard, PlayerDirectory, PlayerPortrait, playerDirectoryUrl } from './players';
 import { Brand, ThemeSwitch } from './theme';
+import { useAuctionSounds } from './auction-sounds';
 import './style.css';
 
 type PlayerIndex = Record<string, Player>;
@@ -578,6 +579,7 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
   });
   const [showWatch, setShowWatch] = useState(false);
   const [projector, setProjector] = useState(false);
+  const sound = useAuctionSounds(room);
   const squad = room.teams.find((entry) => entry.managerId === room.me);
   const host = room.members.find((member) => member.id === room.hostId);
   const player = room.lot ? players[room.lot.playerId] : undefined;
@@ -604,8 +606,15 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
       <div className="room-title"><div><span className="status-line"><span className={connection ? 'status-dot' : 'status-dot offline'} />{connection ? (room.phase === 'lobby' ? 'LOBBY' : room.phase === 'finished' ? 'AUCTION COMPLETE' : 'LIVE ROOM') : 'RECONNECTING'}</span>
         <h1>{room.mode === 'mega' ? 'Fantasy Mega 2027' : 'IPL 2027 Mini'}</h1><p>Hosted by {host?.name ?? 'Auctioneer'} · Room <b>{room.code}</b></p>
         {room.nextSet && <p className="room-next">Next lot · {setDescription(room.nextSet)}</p>}</div>
-        <div className="header-actions"><button className="secondary" aria-pressed={projector} onClick={() => setProjector(!projector)}><Monitor size={17} /> {projector ? 'Exit projector' : 'Projector'}</button>
-        {!projector && <button className="secondary" onClick={() => setShowWatch(true)}><Star size={17} /> Watchlist {watchlist.length > 0 && '(' + watchlist.length + ')'}</button>}</div>
+        <div className="header-actions" role="group" aria-label="Room controls">
+          <button className="secondary" type="button" aria-pressed={sound.enabled}
+            disabled={!sound.available} onClick={sound.toggle}>
+            {sound.enabled ? <Volume2 size={17} aria-hidden="true" /> : <VolumeX size={17} aria-hidden="true" />}
+            Sound effects <span aria-hidden="true">{sound.enabled ? 'On' : 'Off'}</span>
+          </button>
+          <button className="secondary" aria-pressed={projector} onClick={() => setProjector(!projector)}><Monitor size={17} /> {projector ? 'Exit projector' : 'Projector'}</button>
+          {!projector && <button className="secondary" onClick={() => setShowWatch(true)}><Star size={17} /> Watchlist {watchlist.length > 0 && '(' + watchlist.length + ')'}</button>}
+        </div>
       </div>
       {!projector && (squad || room.hostId === room.me) && <div className="room-quick">
         {squad && <div className="manager-seat"><Badge team={squad} /><span><small>Your franchise</small><strong>{squad.name}</strong></span><span><small>Purse</small><strong>{money(squad.purse)}</strong></span><span><small>Squad</small><strong>{squad.roster.length}/25</strong></span></div>}

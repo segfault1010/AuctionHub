@@ -14,7 +14,7 @@ export type Player = {
 export type Franchise = { id: string; name: string; color: string; purse: number; roster: string[] };
 export type Squad = Franchise & { managerId: string | null; priorRoster: string[]; retained: string[]; rtmLeft: number };
 export type Member = { id: string; name: string; connected: boolean };
-export type Bid = { teamId: string; amount: number; kind: string; at: number };
+export type Bid = { teamId: string; amount: number; kind: string; at: number; submitted?: boolean };
 export type Sale = { lotId: string; playerId: string; teamId: string | null; amount: number; rtm: boolean; bids: Bid[]; sealedPremium: number; playerFee: number; welfarePremium: number };
 export type Lot = {
   id: string; playerId: string; stage: 'open' | 'rtmOffer' | 'rtmRaise' | 'rtmMatch' | 'sealed' | 'sold' | 'unsold';
