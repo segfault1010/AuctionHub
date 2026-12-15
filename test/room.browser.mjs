@@ -92,6 +92,31 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   assert.ok(await host.getByRole('button', { name: 'Start auction' }).isDisabled());
   await guest.locator('.franchise-row').filter({ hasText: 'Gujarat Titans' }).getByRole('button', { name: 'Claim' }).click();
 
+  const chat = page => page.getByRole('button', { name: /^Chat/ });
+  const composer = page => page.getByLabel('Chat message');
+  await chat(host).click();
+  await composer(host).fill('Ready 🏏');
+  await composer(host).press('Enter');
+  await guest.locator('.chat-count').getByText('1').waitFor();
+  await chat(guest).click();
+  await awaitText(guest, 'Ready 🏏');
+  await composer(guest).fill('Game on!');
+  await guest.getByRole('button', { name: 'Send message' }).click();
+  await awaitText(host, 'Game on!');
+  for (const page of [host, guest]) {
+    for (const theme of ['light', 'dark']) {
+      if (await page.locator('html').getAttribute('data-theme') !== theme) await page.getByRole('button', { name: 'Dark mode' }).click();
+      const rect = await page.locator('#manager-chat').boundingBox();
+      assert.ok(rect.x >= 0 && rect.x + rect.width <= page.viewportSize().width);
+      if (capture) await page.locator('#manager-chat').screenshot({ path: join(capture, 'chat-' + page.viewportSize().width + '-' + theme + '.png') });
+    }
+    await page.getByRole('button', { name: 'Close chat' }).click();
+  }
+  await guest.getByRole('button', { name: 'Dark mode' }).click();
+  await guest.reload();
+  await chat(guest).click();
+  await awaitText(guest, 'Ready 🏏');
+  await guest.getByRole('button', { name: 'Close chat' }).click();
   await host.getByText('Auction sets', { exact: true }).click();
   assert.ok(await host.getByRole('list', { name: 'Full set queue' }).getByRole('listitem').count() > 4);
   const setPicker = host.getByLabel('Choose a set');
@@ -127,7 +152,15 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   const playerName = await guest.locator('.stage h2').innerText();
   const bidLabel = await guest.getByRole('button', { name: /^Bid ₹/ }).textContent();
   assert.match(bidLabel, /₹/);
-  await guest.getByRole('button', { name: /^Bid ₹/ }).click();
+  await chat(host).click();
+  await composer(host).fill('Bidding is open');
+  await Promise.all([composer(host).press('Enter'), guest.getByRole('button', { name: /^Bid ₹/ }).click()]);
+  await guest.locator('.chat-count').getByText('1').waitFor();
+  await host.getByRole('button', { name: 'Close chat' }).click();
+  await chat(guest).click();
+  await awaitText(guest, 'Bidding is open');
+  await guest.getByRole('button', { name: 'You lead' }).scrollIntoViewIfNeeded();
+  await guest.getByRole('button', { name: 'Close chat' }).click();
   await host.locator('.lead-label').filter({ hasText: 'Leading · Gujarat Titans' }).waitFor();
   await guest.getByRole('button', { name: 'You lead' }).waitFor();
   assert.equal(await purchases.getByRole('listitem').count(), 0);

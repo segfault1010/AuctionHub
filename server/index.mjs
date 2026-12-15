@@ -9,7 +9,7 @@ import { catalogAsOf, catalogSources, catalogVersion, players, roomPlayerProfile
 import { applyCommand, createRoom, defaultSettings, tick } from './auction.mjs';
 import { suggestLineup } from './simulation.mjs';
 
-import { authenticate, copyRoomRecord, inviteAlphabet, json, newMember, readJson, RequestError, roomView, simulationCommand, simulationCommands } from './room-service.mjs';
+import { authenticate, canChat, postChat, copyRoomRecord, inviteAlphabet, json, newMember, readJson, RequestError, roomView, simulationCommand, simulationCommands } from './room-service.mjs';
 
 const catalog = { teams, players };
 const root = fileURLToPath(new URL('../dist/', import.meta.url));
@@ -62,8 +62,8 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
         stream.response.destroy();
         continue;
       }
-      const personalized = stream.actorId === record.room.hostId || record.room.phase === 'nominations';
-      // Outside nominations, guests share the same view apart from their member ID.
+      const personalized = canChat(record.room, stream.actorId) || record.room.phase === 'nominations';
+      // Outside nominations, spectators share the same view apart from their member ID.
       const data = personalized ? JSON.stringify(roomView(record, stream.actorId, online))
         : (shared ??= JSON.stringify(roomView(record, undefined, online)).slice(0, -1))
           + ',"me":' + JSON.stringify(stream.actorId) + '}';
@@ -202,7 +202,9 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
             record = next;
           }
           const candidate = record === next ? copyRoomRecord(record) : next;
-          if (simulationCommands.has(command.type)) {
+          if (command.type === 'chat') {
+            postChat(candidate, actorId, command, now);
+          } else if (simulationCommands.has(command.type)) {
             simulationCommand(candidate, actorId, command, now);
           } else if (command.type === 'standby') {
             if (actorId !== candidate.room.hostId) throw new Error('Only the host can name a replacement host.');

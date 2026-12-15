@@ -1,0 +1,37 @@
+.chat-count { background: #84d9ff; color: #07163a; padding: 2px 6px; border-radius: 20px; font-size: .75rem; }
+#manager-chat {
+  position: fixed; z-index: 10; bottom: 16px; right: 16px;
+  display: flex; flex-direction: column; width: 342px; height: min(570px, 76dvh);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: 0 14px 50px #04143538; overflow: hidden;
+}
+.chat-heading, .chat-sender, #manager-chat form { display: flex; align-items: center; gap: 8px; }
+.chat-heading { background: linear-gradient(115deg,#07163a,#123b89); color: white; padding: 10px 14px; }
+.chat-heading h2 { font: 800 1.5rem var(--display); }
+.chat-heading .icon-button { margin-left: auto; color: white; background: transparent; border-color: #ffffff44; }
+.chat-log { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px; }
+.chat-log article { border-left: 3px solid var(--accent); padding: 8px 10px; background: var(--surface); border-radius: 8px; margin: 0 16px 10px 0; overflow-wrap: anywhere; }
+.chat-log .chat-mine { margin-inline: 16px 0; background: var(--highlight); }
+.chat-sender { font-size: .8rem; gap: 5px; }
+.chat-sender img { object-fit: contain; }
+.chat-sender b { color: var(--accent); font-size: .65rem; }
+.chat-sender time { margin-left: auto; white-space: nowrap; font-size: .7rem; color: var(--muted); }
+.chat-log p { font-size: .91rem; line-height: 1.45; margin-top: 4px; white-space: pre-wrap; }
+.chat-latest { align-self: center; margin-bottom: 6px; }
+#manager-chat form { border-top: 1px solid var(--line); padding: 12px; }
+#manager-chat input { flex: 1; min-width: 0; font-size: 16px; }
+#manager-chat [role=alert] { padding: 6px 12px; font-size: .85rem; }
+@media (min-width: 901px) {
+  body:has(#manager-chat) .room { width: min(1240px, calc(100% - 394px)); margin-left: max(18px, (100% - 1616px) / 2); }
+  body:has(#manager-chat) .room-title { flex-wrap: wrap; }
+}
+@media (min-width: 901px) and (max-width: 1250px) {
+  body:has(#manager-chat) .room-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  #manager-chat { inset: auto 0 var(--keyboard, 0px); width: 100%; height: min(43dvh, var(--available, 100dvh)); border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  body:has(#manager-chat) .room { padding-bottom: 46dvh; }
+  html:has(#manager-chat) { scroll-padding-bottom: 45dvh; }
+  .chat-heading { padding-block: 5px; }
+  #manager-chat form { padding: 8px 12px; }
+}

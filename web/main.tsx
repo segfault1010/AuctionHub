@@ -10,6 +10,7 @@ import { api, RoomApiError, RoomConnectionError, commandId, money, watchRoom, ty
   type SimulationMode, type Squad } from './room';
 import { downloadSquad } from './squad-image';
 import { PlayerCard, PlayerDirectory, PlayerPortrait, playerDirectoryUrl } from './players';
+import { ManagerChat } from './manager-chat';
 import { Brand, ThemeSwitch } from './theme';
 import { useAuctionSounds } from './auction-sounds';
 import './style.css';
@@ -569,7 +570,8 @@ function Tournament({ room, squad, players, send, busy, token }: {
   </section>;
 }
 
-function AuctionRoom({ room, players, token, connection, leave, send, error, busy }: {
+function AuctionRoom({ room, players, token, connection, leave, send, error, busy, receive }: {
+  receive: (state: Room) => void;
   room: Room; players: PlayerIndex; token: string; connection: boolean; leave: () => void; send: Send; error: string; busy: boolean;
 }) {
   const [help, setHelp] = useState(false);
@@ -613,6 +615,7 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
             Sound effects <span aria-hidden="true">{sound.enabled ? 'On' : 'Off'}</span>
           </button>
           <button className="secondary" aria-pressed={projector} onClick={() => setProjector(!projector)}><Monitor size={17} /> {projector ? 'Exit projector' : 'Projector'}</button>
+          {room.messages && <ManagerChat room={room} messages={room.messages} token={token} receive={receive} projector={projector} />}
           {!projector && <button className="secondary" onClick={() => setShowWatch(true)}><Star size={17} /> Watchlist {watchlist.length > 0 && '(' + watchlist.length + ')'}</button>}
         </div>
       </div>
@@ -725,7 +728,7 @@ function App() {
         const result = await watchRoom(credentials!, controller.signal, (state) => {
           if (controller.signal.aborted) return;
           phase = state.phase;
-          simulationComplete = state.simulation?.status === 'complete';
+          simulationComplete = state.simulation?.status === 'complete' && !state.messages;
           receive(state);
           setConnected(true);
           setConnectionError('');
@@ -816,7 +819,7 @@ function App() {
   }
 
   if (credentials && room) return <AuctionRoom key={room.code} room={room} players={playerIndex} token={credentials.token}
-    connection={connected} leave={leave} send={send} error={error || connectionError} busy={busy || !connected} />;
+    receive={receive} connection={connected} leave={leave} send={send} error={error || connectionError} busy={busy || !connected} />;
   if (credentials) return <main className="layout loading"><Brand leave={leave} /><p role="status">{error || connectionError || 'Connecting to the auction room…'}</p><button className="secondary" onClick={leave}>Room setup</button></main>;
   return <Home invite={new URL(location.href).searchParams.get('room')?.toUpperCase() ?? ''} enter={enter} error={error} busy={busy} />;
 }

@@ -91,6 +91,26 @@ export function copyRoomRecord(record) {
   return copy;
 }
 
+export function canChat(room, actorId) {
+  return Boolean(actorId) && (room.hostId === actorId || room.teams.some(team => team.managerId === actorId));
+}
+
+export function postChat(record, actorId, command, now) {
+  const { room } = record;
+  if (!canChat(room, actorId)) throw new Error('Only the host and franchise managers can chat.');
+  const text = typeof command.text === 'string' ? command.text.trim() : '';
+  if (!text || Array.from(text).length > 300) throw new Error('Enter a message of 1 to 300 characters.');
+  const messages = record.messages ?? [];
+  const recent = messages.filter(message => message.senderId === actorId && message.at > now - 10_000);
+  if (recent.length >= 5) throw new Error('Five messages per 10 seconds. Please wait a moment.');
+  const team = room.teams.find(team => team.managerId === actorId);
+  messages.push({
+    id: record.sequence + 1, senderId: actorId, name: record.members.find(member => member.id === actorId).name,
+    teamId: team?.id ?? null, host: room.hostId === actorId, at: now, text,
+  });
+  record.messages = messages.slice(-100);
+}
+
 export function roomView(record, actorId, connectedIds) {
   const {
     players: _players, sets: _sets, queue: _queue, setOrder: _order, skippedSets: _skipped,
@@ -111,6 +131,7 @@ export function roomView(record, actorId, connectedIds) {
     sequence: record.sequence, serverNow: Date.now(),
     catalogVersion: record.dataVersion, catalogAsOf: record.dataAsOf,
     me: actorId,
+    ...(canChat(state, actorId) ? { messages: record.messages ?? [] } : {}),
     ...(actorId === state.hostId ? {
       upcomingSets: upcomingAuctionSets(record.room),
       upcomingAccelerated: upcomingAcceleratedPlayers(record.room),

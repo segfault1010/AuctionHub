@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { catalogAsOf, catalogSources, catalogVersion, players, roomPlayerProfiles, teams } from '../data/catalog.mjs';
 import { applyCommand, createRoom, defaultSettings, tick } from '../server/auction.mjs';
-import { authenticate, copyRoomRecord, currentSimulation, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, simulationCommands, withRoomDeadline } from '../server/room-service.mjs';
+import { authenticate, postChat, copyRoomRecord, currentSimulation, inviteAlphabet, json, newMember, readJson, RequestError, roomView, settleBeforeAbort, simulationCommand, simulationCommands, withRoomDeadline } from '../server/room-service.mjs';
 import { simulate, suggestLineup } from '../server/simulation.mjs';
 import { evaluateWithGemini } from '../server/gemini-simulation.mjs';
 import { mergePresence, presenceTiming, readPresence, updatePresence } from '../server/hosted-presence.mjs';
@@ -267,7 +267,9 @@ async function handle(request, response, abortSignal, route) {
     const candidate = copyRoomRecord(record);
     let evaluation;
     try {
-      if (simulationCommands.has(command.type)) {
+      if (command.type === 'chat') {
+        postChat(candidate, actorId, command, now);
+      } else if (simulationCommands.has(command.type)) {
         simulationCommand(candidate, actorId, command, now);
         if (command.type === 'simulate') {
           const { mode, seed } = candidate.simulation;

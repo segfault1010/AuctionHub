@@ -33,7 +33,11 @@ type Simulation = { status: 'running' | 'failed' | 'complete'; seed: number; err
   | { mode?: 'builtin'; result?: BuiltInResult }
   | { mode: 'gemini'; result?: GeminiResult }
 );
+export type ChatMessage = {
+  id: number; senderId: string; name: string; teamId: string | null; host: boolean; at: number; text: string;
+};
 export type Room = {
+  messages?: ChatMessage[];
   code: string; mode: Format; hostId: string; me: string; hostOnline: boolean; standbyHostId?: string;
   phase: 'lobby' | 'live' | 'nominations' | 'finished'; sequence: number; serverNow: number;
   catalogAsOf: string; settings: Settings; teams: Squad[]; members: Member[]; lot: Lot | null;
