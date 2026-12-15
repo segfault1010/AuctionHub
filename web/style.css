@@ -75,7 +75,7 @@ small,.muted{color:var(--muted)}
 }
 .nav{height:100%;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{display:inline-flex;gap:10px;align-items:center;border:0;background:none;color:inherit;font:800 1.7rem/1 var(--display);padding:0;text-decoration:none}
-.brand-mark{width:35px;height:35px;border-radius:7px;background:#245ceb;color:#fff;display:grid;place-items:center;flex:none}
+.brand-mark{display:block;flex:none;height:auto}
 .top :is(.icon-button,.secondary){border-color:#ffffff38;background:#ffffff0b;color:#f5f8ff}
 .top :is(.icon-button,.secondary):not(:disabled):hover{background:#ffffff20;color:#fff}
 .top :is(a,button):focus-visible,.hero a:focus-visible,.room-title button:focus-visible{outline-color:var(--hero-light)}
@@ -322,6 +322,7 @@ summary span:not(.team-badge),.ledger details p,.ledger details ul,.standings ul
 @media(max-width:650px){
   .layout{width:calc(100% - 26px)}
   .top{height:56px}
+  .brand-mark{width:44px}
   .home,.room{padding-block:14px 24px}
   .home-nav a[aria-current=page]{display:none}
   .hero{align-items:start;min-height:0;margin-bottom:16px;border-radius:11px}

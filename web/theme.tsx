@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Gavel, Moon, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 
 const preference = 'auctionhub-theme';
 const initialTheme = localStorage.getItem(preference) ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 document.documentElement.dataset.theme = initialTheme;
 
 export function Brand({ href = './', leave }: { href?: string; leave?: () => void }) {
-  const wordmark = <><span className="brand-mark"><Gavel size={19} aria-hidden="true" /></span><span>AuctionHub</span></>;
+  const wordmark = <>
+    <img className="brand-mark" src="/ipl-league-mark.png" alt="TATA IPL" width={57} height={39} />
+    <span>AuctionHub</span>
+  </>;
   return leave
     ? <button className="brand" onClick={leave} aria-label="AuctionHub home">{wordmark}</button>
     : <a className="brand" href={href} aria-label="AuctionHub home">{wordmark}</a>;
