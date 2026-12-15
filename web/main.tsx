@@ -2,7 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Activity, Monitor, ArrowRight, ArrowUpRight, BarChart3, Check, ChevronDown, ChevronLeft, CircleHelp, Clock3, Copy,
-  Gavel, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
+  Gavel, Link2, ListFilter, LockKeyhole, Medal, Search, Settings2, Shield, Star,
   Download, Trophy, Users, Volume2, VolumeX, X,
 } from 'lucide-react';
 import { api, RoomApiError, RoomConnectionError, commandId, money, watchRoom, type Command, type Format, type Franchise,
@@ -570,12 +570,42 @@ function Tournament({ room, squad, players, send, busy, token }: {
   </section>;
 }
 
+function RoomCopyButton({ code, invite = false }: { code: string; invite?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const label = invite ? 'Copy invite link' : 'Copy room code';
+
+  async function copy() {
+    let value = code;
+    if (invite) {
+      const url = new URL(location.href);
+      url.search = 'room=' + code;
+      value = url.href;
+    }
+    window.clearTimeout(timer.current);
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      timer.current = window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+      window.prompt(label, value);
+    }
+  }
+
+  const Icon = copied ? Check : invite ? Link2 : Copy;
+  return <button className="secondary" title={label} aria-label={label} onClick={copy}>
+    <Icon size={16} aria-hidden="true" />
+    <span role="status">{invite ? (copied ? 'Invite copied' : 'Invite link') : (copied ? 'Code copied' : code)}</span>
+  </button>;
+}
+
 function AuctionRoom({ room, players, token, connection, leave, send, error, busy, receive }: {
   receive: (state: Room) => void;
   room: Room; players: PlayerIndex; token: string; connection: boolean; leave: () => void; send: Send; error: string; busy: boolean;
 }) {
   const [help, setHelp] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [watchlist, setWatchlist] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem('auctionhub-watch-' + room.code) ?? '[]'); } catch { return []; }
   });
@@ -597,11 +627,11 @@ function AuctionRoom({ room, players, token, connection, leave, send, error, bus
   return <>
     <header className="top room-top"><div className="nav layout"><Brand leave={leave} />
       <div className="header-actions"><ThemeSwitch /><a className="nav-directory" href={playerDirectoryUrl(room.code)}>Players</a><button className="icon-button" aria-label="Auction rules" onClick={() => setHelp(true)}><CircleHelp size={21} /></button>
-        <button className="secondary" onClick={() => {
-          const href = new URL(location.href);
-          href.search = 'room=' + room.code;
-          void navigator.clipboard?.writeText(href.href).then(() => setCopied(true)).catch(() => setCopied(false));
-        }}><Copy size={15} /> {copied ? 'Invite copied' : room.code}</button></div>
+      </div>
+      <div className="room-share">
+        <RoomCopyButton code={room.code} invite />
+        <RoomCopyButton code={room.code} />
+      </div>
     </div></header>
     <main className={'layout room' + (projector ? ' projector' : '')}>
       <button className="quiet back" onClick={leave}><ChevronLeft size={16} /> Room setup</button>

@@ -87,6 +87,19 @@ test('two browsers share a sale, resume their seats and get the same tournament 
   await guest.getByLabel('Display name').fill('Guest manager');
   await guest.getByRole('button', { name: 'Join auction room' }).click();
   await guest.getByRole('heading', { name: 'IPL 2027 Mini' }).waitFor();
+  const roomCode = new URL(host.url()).searchParams.get('room');
+  for (const page of [host, guest]) {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
+    await page.bringToFront();
+    const readClipboard = () => page.evaluate(() => navigator.clipboard.readText());
+    await page.getByRole('button', { name: 'Copy invite link' }).click();
+    await awaitText(page, 'Invite copied');
+    assert.equal(await readClipboard(), host.url());
+    await page.getByRole('button', { name: 'Copy room code' }).click();
+    await awaitText(page, 'Code copied');
+    assert.equal(await readClipboard(), roomCode);
+    assert.ok(await page.locator('.room-top').evaluate(header => header.scrollWidth <= innerWidth));
+  }
   await host.locator('.franchise-row').filter({ hasText: 'Chennai Super Kings' }).getByRole('button', { name: 'Claim' }).click();
   await host.getByRole('button', { name: 'Yours', exact: true }).waitFor();
   assert.ok(await host.getByRole('button', { name: 'Start auction' }).isDisabled());
