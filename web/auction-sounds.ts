@@ -75,18 +75,43 @@ function soundEnabled() {
   }
 }
 
+type RoomAudio = {
+  context: AudioContext;
+  output: GainNode;
+  lifetime: AbortController;
+  ownsPlayback: boolean;
+  buffers: Partial<Record<Cue, AudioBuffer>>;
+  nextSoundAt: number;
+};
+
 export function useAuctionSounds(room: Room) {
   const [enabled, setEnabled] = useState(soundEnabled);
+  const enabledRef = useRef(enabled);
   const previousRoom = useRef(room);
-  const audio = useRef<AudioContext | null>(null);
-  const buffers = useRef<Partial<Record<Cue, AudioBuffer>>>({});
-  const nextSoundAt = useRef(0);
+  const audio = useRef<RoomAudio | null>(null);
   const available = typeof AudioContext !== 'undefined';
 
   function unlock() {
-    if (!available) return;
+    if (!available || !enabledRef.current) return;
     try {
-      const context = audio.current ?? (audio.current = new AudioContext());
+      if (!audio.current) {
+        const context = new AudioContext();
+        const output = context.createGain();
+        output.connect(context.destination);
+        const lifetime = new AbortController();
+        const playback = { context, output, lifetime, ownsPlayback: !navigator.locks, buffers: {}, nextSoundAt: 0 };
+        audio.current = playback;
+        // All tabs in this browser receive the same room events.
+        if (navigator.locks) {
+          const { signal } = lifetime;
+          void navigator.locks.request('auctionhub-sound:' + room.code, { signal }, async () => {
+            if (signal.aborted) return;
+            playback.ownsPlayback = true;
+            await new Promise<void>((release) => signal.addEventListener('abort', () => release(), { once: true }));
+          }).catch(() => {});
+        }
+      }
+      const { context } = audio.current;
       if (context.state !== 'running') void context.resume().catch(() => {});
     } catch {
       // Sound is optional if the browser or device cannot start audio.
@@ -94,50 +119,63 @@ export function useAuctionSounds(room: Room) {
   }
 
   function stop() {
-    const context = audio.current;
+    const playback = audio.current;
     audio.current = null;
-    buffers.current = {};
-    nextSoundAt.current = 0;
-    if (context) void context.close().catch(() => {});
+    if (!playback) return;
+    playback.output.disconnect();
+    playback.lifetime.abort();
+    void playback.context.close().catch(() => {});
   }
 
   useEffect(() => {
-    if (!enabled) return;
+    function syncPreference(event: StorageEvent) {
+      if (event.storageArea !== localStorage || (event.key !== preferenceKey && event.key !== null)) return;
+      const next = soundEnabled();
+      enabledRef.current = next;
+      if (!next) stop();
+      setEnabled(next);
+    }
+
     // A saved preference still needs a user gesture after a page reload.
     window.addEventListener('click', unlock, { capture: true });
     window.addEventListener('keydown', unlock, { capture: true });
+    window.addEventListener('storage', syncPreference);
     return () => {
       window.removeEventListener('click', unlock, { capture: true });
       window.removeEventListener('keydown', unlock, { capture: true });
+      window.removeEventListener('storage', syncPreference);
       stop();
     };
-  }, [enabled, available]);
+  }, [room.code, available]);
 
   useEffect(() => {
     const previous = previousRoom.current;
     previousRoom.current = room;
-    const context = audio.current;
-    if (!enabled || context?.state !== 'running' || previous.code !== room.code) return;
+    const playback = audio.current;
+    if (!enabledRef.current || !playback?.ownsPlayback || playback.context.state !== 'running'
+      || previous.code !== room.code) return;
+    const { context, output, buffers } = playback;
     for (const cue of newCues(previous, room)) {
       const source = context.createBufferSource();
-      const buffer = buffers.current[cue] ?? (buffers.current[cue] = makeBuffer(context, cue));
+      const buffer = buffers[cue] ?? (buffers[cue] = makeBuffer(context, cue));
       source.buffer = buffer;
-      source.connect(context.destination);
-      const at = Math.max(context.currentTime, nextSoundAt.current);
+      source.connect(output);
+      const at = Math.max(context.currentTime, playback.nextSoundAt);
       source.start(at);
-      nextSoundAt.current = at + buffer.duration + .025;
+      playback.nextSoundAt = at + buffer.duration + .025;
     }
-  }, [enabled, room]);
+  }, [room]);
 
   function toggle() {
-    const next = !enabled;
+    const next = !enabledRef.current;
+    enabledRef.current = next;
+    if (!next) stop();
     try {
       localStorage.setItem(preferenceKey, next ? 'on' : 'off');
     } catch {
       // The current room still uses the chosen setting when storage is disabled.
     }
     if (next) unlock();
-    else stop();
     setEnabled(next);
   }
 

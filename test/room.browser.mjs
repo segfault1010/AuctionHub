@@ -292,29 +292,44 @@ test('timed rooms play each bid and result cue for listeners who enable sound', 
 
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
   t.after(() => browser.close());
-  const page = await browser.newPage();
+  const hostContext = await browser.newContext();
+  const page = await hostContext.newPage();
+  const duplicate = await hostContext.newPage();
   const guestPage = await browser.newPage({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true });
   page.setDefaultTimeout(8_000);
+  duplicate.setDefaultTimeout(8_000);
   guestPage.setDefaultTimeout(8_000);
-  for (const viewer of [page, guestPage]) {
+  for (const viewer of [page, duplicate, guestPage]) {
     await viewer.addInitScript(() => {
       window.auctionCues = [];
+      window.disconnectedOutputs = 0;
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
         window.auctionCues.push(Math.round(this.buffer.duration * 1_000));
         return start.apply(this, args);
       };
+      const disconnect = GainNode.prototype.disconnect;
+      GainNode.prototype.disconnect = function (...args) {
+        window.disconnectedOutputs += 1;
+        return disconnect.apply(this, args);
+      };
     });
   }
-  await page.addInitScript(session => sessionStorage.setItem('auctionhub-session', JSON.stringify(session)), { code, token });
+  for (const viewer of [page, duplicate]) {
+    await viewer.addInitScript(session => sessionStorage.setItem('auctionhub-session', JSON.stringify(session)), { code, token });
+  }
   await guestPage.addInitScript(session => sessionStorage.setItem('auctionhub-session', JSON.stringify(session)), { code, token: guest });
-  await Promise.all([page.goto(base + '/?room=' + code), guestPage.goto(base + '/?room=' + code)]);
+  await Promise.all([page, duplicate, guestPage].map(viewer => viewer.goto(base + '/?room=' + code)));
   const hostSound = page.getByRole('button', { name: 'Sound effects', exact: true });
+  const duplicateSound = duplicate.getByRole('button', { name: 'Sound effects', exact: true });
   const guestSound = guestPage.getByRole('button', { name: 'Sound effects', exact: true });
+  await duplicateSound.and(duplicate.locator('[aria-pressed="false"]')).waitFor();
   assert.equal(await hostSound.getAttribute('aria-pressed'), 'false');
   await hostSound.click();
   assert.equal(await hostSound.getAttribute('aria-pressed'), 'true');
   assert.equal(await page.evaluate(() => localStorage.getItem('auctionhub-sound-effects')), 'on');
+  await duplicateSound.and(duplicate.locator('[aria-pressed="true"]')).waitFor();
+  await duplicate.getByRole('heading', { name: 'IPL 2027 Mini' }).click();
   await page.getByRole('button', { name: 'Start auction' }).click();
   const progress = page.getByRole('progressbar', { name: 'Time remaining' });
   await progress.waitFor();
@@ -336,7 +351,7 @@ test('timed rooms play each bid and result cue for listeners who enable sound', 
   await page.getByRole('button', { name: 'You lead' }).waitFor();
   const soldPlayer = await page.locator('.stage h2').innerText();
   await page.getByRole('button', { name: 'Close bidding' }).click();
-  for (const viewer of [page, guestPage]) {
+  for (const viewer of [page, duplicate, guestPage]) {
     await viewer.locator('.stage-top').getByText('Lot 2', { exact: true }).waitFor({ timeout: 2_500 });
     const sold = viewer.locator('.lot-result.sold');
     await sold.getByText('SOLD', { exact: true }).waitFor();
@@ -350,12 +365,15 @@ test('timed rooms play each bid and result cue for listeners who enable sound', 
   await page.waitForFunction(() => window.auctionCues.length >= 4);
   await guestPage.waitForFunction(() => window.auctionCues.length >= 3);
   assert.deepEqual(await page.evaluate(() => window.auctionCues), [120, 120, 120, 260]);
+  assert.deepEqual(await duplicate.evaluate(() => window.auctionCues), []);
   assert.deepEqual(await guestPage.evaluate(() => window.auctionCues), [120, 120, 260]);
-  await hostSound.click();
+  await duplicateSound.click();
+  await hostSound.and(page.locator('[aria-pressed="false"]')).waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('auctionhub-sound-effects')), 'off');
+  assert.equal(await page.evaluate(() => window.disconnectedOutputs), 1);
   const unsoldPlayer = await page.locator('.stage h2').innerText();
   await page.getByRole('button', { name: 'Close bidding' }).click();
-  for (const viewer of [page, guestPage]) {
+  for (const viewer of [page, duplicate, guestPage]) {
     await viewer.locator('.stage-top').getByText('Lot 3', { exact: true }).waitFor({ timeout: 2_500 });
     const unsold = viewer.locator('.lot-result.unsold');
     await unsold.getByText('UNSOLD', { exact: true }).waitFor();
@@ -367,6 +385,7 @@ test('timed rooms play each bid and result cue for listeners who enable sound', 
   await page.locator('.ledger').getByText('Unsold', { exact: true }).waitFor();
   await guestPage.waitForFunction(() => window.auctionCues.length >= 4);
   assert.deepEqual(await page.evaluate(() => window.auctionCues), [120, 120, 120, 260]);
+  assert.deepEqual(await duplicate.evaluate(() => window.auctionCues), []);
   assert.deepEqual(await guestPage.evaluate(() => window.auctionCues), [120, 120, 260, 320]);
   assert.equal(await guestPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
 });
