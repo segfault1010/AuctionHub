@@ -111,7 +111,7 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
       save(current);
     }
     worker.once('message', ({ result, error }) => finish(result, error));
-    worker.once('error', (error) => finish(null, error.message));
+    worker.once('error', () => finish(null, 'The simulator failed. Try again.'));
     worker.once('exit', () => finish(null, 'The simulator stopped before returning a result.'));
   }
 
@@ -168,7 +168,7 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
       }
       if (action === 'events' && method === 'GET') {
         response.writeHead(200, {
-          'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform',
+          'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform',
           Connection: 'keep-alive', 'X-Accel-Buffering': 'no',
         });
         const roomStreams = streams.get(code) ?? new Set();
@@ -196,12 +196,12 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
         if (received.get(code, ...commandKey)) return json(response, 200, snapshot(record, actorId));
         const next = copyRoomRecord(record);
         const now = Date.now();
+        if (tick(next.room, now)) {
+          save(next);
+          record = next;
+        }
+        const candidate = record === next ? copyRoomRecord(record) : next;
         try {
-          if (tick(next.room, now)) {
-            save(next);
-            record = next;
-          }
-          const candidate = record === next ? copyRoomRecord(record) : next;
           if (command.type === 'chat') {
             postChat(candidate, actorId, command, now);
           } else if (simulationCommands.has(command.type)) {
@@ -218,12 +218,12 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
             }
             applyCommand(candidate.room, actorId, command, now);
           }
-          save(candidate, commandKey);
-          launchSimulation(candidate);
-          return json(response, 200, snapshot(candidate, actorId));
         } catch (error) {
           throw new RequestError(409, error.message);
         }
+        save(candidate, commandKey);
+        launchSimulation(candidate);
+        return json(response, 200, snapshot(candidate, actorId));
       }
     }
 
@@ -246,10 +246,12 @@ export function makeServer({ database = process.env.AUCTIONHUB_DB || 'var/auctio
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Referrer-Policy', 'no-referrer');
     response.setHeader('X-Frame-Options', 'DENY');
+    response.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://www.iplt20.com https://static.cricbuzz.com https://a.espncdn.com");
     handle(request, response).catch((error) => {
       if (response.headersSent) return response.destroy();
-      if (!(error instanceof RequestError)) console.error(error);
-      json(response, error.status ?? 500, { error: error.status ? error.message : 'Something went wrong on the server.' });
+      if (error instanceof RequestError) return json(response, error.status, { error: error.message });
+      console.error('Room request failed', error.name);
+      json(response, 500, { error: 'Something went wrong on the server.' });
     });
   });
 

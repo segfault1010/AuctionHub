@@ -12,6 +12,7 @@ async function rpc(name, args, signal) {
   try {
     const response = await fetch(new URL('/rest/v1/rpc/' + name, process.env.SUPABASE_URL), {
       method: 'POST',
+      redirect: 'error',
       signal,
       cache: 'no-store',
       headers: {

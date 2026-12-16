@@ -50,8 +50,9 @@ export async function withRoomDeadline(response, work, milliseconds = 12_000) {
     await Promise.race([deadline, Promise.resolve().then(() => work(controller.signal))]);
   } catch (error) {
     if (controller.signal.aborted) return;
-    if (!error.status) console.error(error);
-    json(response, error.status ?? 500, { error: error.status ? error.message : 'The hosted room service is temporarily unavailable.' });
+    if (error instanceof RequestError) return json(response, error.status, { error: error.message });
+    console.error('Hosted room request failed', error.name);
+    json(response, 500, { error: 'The hosted room service is temporarily unavailable.' });
   } finally {
     clearTimeout(timer);
   }
@@ -147,7 +148,8 @@ export function roomView(record, actorId, connectedIds) {
 
 export function authenticate(request, record) {
   const token = request.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
-  const hash = token && tokenHash(token);
+  if (!token) throw new RequestError(401, 'Join this room to continue.');
+  const hash = tokenHash(token);
   const member = record.members.find((item) => item.hash === hash);
   if (!member) throw new RequestError(401, 'Join this room to continue.');
   return member.id;

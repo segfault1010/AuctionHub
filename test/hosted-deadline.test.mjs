@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { json, settleBeforeAbort, withRoomDeadline } from '../server/room-service.mjs';
+import { authenticate, json, RequestError, settleBeforeAbort, withRoomDeadline } from '../server/room-service.mjs';
 
 function testResponse() {
   return {
@@ -10,6 +10,22 @@ function testResponse() {
     end(body) { this.body = JSON.parse(body); this.writableEnded = true; },
   };
 }
+
+test('a missing bearer token cannot match an incomplete member record', () => {
+  assert.throws(() => authenticate({ headers: {} }, { members: [{ id: 'host' }] }), { status: 401 });
+});
+
+test('only application errors expose their status and message to room clients', async t => {
+  t.mock.method(console, 'error', () => {});
+  const response = testResponse();
+  await withRoomDeadline(response, () => { throw Object.assign(new Error('private storage details'), { status: 403 }); });
+  assert.equal(response.writes[0], 500);
+  assert.doesNotMatch(response.body.error, /private storage details/);
+  const expected = testResponse();
+  await withRoomDeadline(expected, () => { throw new RequestError(401, 'Join this room.'); });
+  assert.equal(expected.writes[0], 401);
+  assert.equal(expected.body.error, 'Join this room.');
+});
 
 test('a stalled storage operation ends the HTTP response within the application deadline', async () => {
   const response = testResponse();
